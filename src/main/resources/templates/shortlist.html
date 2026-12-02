@@ -1,0 +1,276 @@
+﻿<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Short List (Items to Order) - New Ekvira Medical Stores</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+<body>
+
+<div class="app-container">
+    <div th:replace="~{fragments/navigation :: sidebar('shortlist')}"></div>
+
+    <div class="main-wrapper">
+        <div th:replace="~{fragments/navigation :: topbar('Short List')}"></div>
+
+        <div class="content-area">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; margin-bottom: 24px;">
+                <div>
+                    <h2 style="font-size: 22px; color: var(--primary-dark);">Short List — Items to Order</h2>
+                    <p style="font-size: 13px; color: var(--gray-500);">Keep track of low medicines and products needing urgent re-order from agencies</p>
+                </div>
+
+                <!-- Add Item Button (Slide 18) -->
+                <button class="btn btn-primary" onclick="openModal('addItemModal')">
+                    <i class="fa-solid fa-plus"></i> Add Item
+                </button>
+            </div>
+
+            <!-- Short List Table (Slide 18) -->
+            <div class="card">
+                <div class="table-responsive">
+                    <table class="custom-table">
+                        <thead>
+                            <tr>
+                                <th>Item Name</th>
+                                <th>Type / Option</th>
+                                <th>Quantity</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="shortListTableBody">
+                            <tr>
+                                <td colspan="5" style="text-align: center; color: var(--gray-500); padding: 20px;">Loading short list...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Add Item (Slide 18) -->
+<div class="modal-overlay" id="addItemModal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3><i class="fa-solid fa-cart-plus text-teal"></i> Add Item to Short List</h3>
+            <button class="modal-close" onclick="closeModal('addItemModal')">&times;</button>
+        </div>
+
+        <form id="addItemForm" onsubmit="event.preventDefault(); submitShortListItem();">
+            <div class="form-group">
+                <label class="form-label" for="itemName">Item Name *</label>
+                <input type="text" id="itemName" class="form-control" placeholder="e.g. Cetirizine 10mg" required autofocus>
+            </div>
+
+            <!-- Options: Tablet / Syrup / General item / Generic medicine -->
+            <div class="form-group">
+                <label class="form-label" for="typeOption">Option / Category *</label>
+                <select id="typeOption" class="form-control" required>
+                    <option value="Tablet">Tablet</option>
+                    <option value="Syrup">Syrup</option>
+                    <option value="General item">General item</option>
+                    <option value="Generic medicine">Generic medicine</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="itemQty">Quantity to Order *</label>
+                <input type="number" id="itemQty" class="form-control" placeholder="100" min="1" required>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width: 100%; padding: 12px; margin-top: 10px;">
+                <i class="fa-solid fa-plus"></i> Save to Short List
+            </button>
+        </form>
+    </div>
+</div>
+
+<!-- Modal: Edit Item -->
+<div class="modal-overlay" id="editItemModal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3><i class="fa-solid fa-pen-to-square text-teal"></i> Edit Short List Item</h3>
+            <button class="modal-close" onclick="closeModal('editItemModal')">&times;</button>
+        </div>
+
+        <form id="editItemForm" onsubmit="event.preventDefault(); submitEditItem();">
+            <input type="hidden" id="editItemId">
+            <div class="form-group">
+                <label class="form-label" for="editItemName">Item Name *</label>
+                <input type="text" id="editItemName" class="form-control" required>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="editTypeOption">Option / Category *</label>
+                <select id="editTypeOption" class="form-control" required>
+                    <option value="Tablet">Tablet</option>
+                    <option value="Syrup">Syrup</option>
+                    <option value="General item">General item</option>
+                    <option value="Generic medicine">Generic medicine</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="editItemQty">Quantity *</label>
+                <input type="number" id="editItemQty" class="form-control" min="1" required>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width: 100%; padding: 12px; margin-top: 10px;">
+                <i class="fa-solid fa-check"></i> Update Item
+            </button>
+        </form>
+    </div>
+</div>
+
+<script src="/js/app.js"></script>
+<script>
+    let shortListItems = [];
+
+    document.addEventListener('DOMContentLoaded', () => {
+        loadShortList();
+    });
+
+    async function loadShortList() {
+        try {
+            const resp = await fetch('/api/shortlist');
+            shortListItems = await resp.json();
+            const tbody = document.getElementById('shortListTableBody');
+
+            if (!shortListItems || shortListItems.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" style="text-align: center; color: var(--gray-500); padding: 24px;">Short list is empty. Click <strong>+ Add Item</strong> to queue items for ordering.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = shortListItems.map(item => {
+                const isAccepted = item.status === 'Accepted';
+                const statusBadge = isAccepted
+                    ? `<span class="badge-instock"><i class="fa-solid fa-check"></i> Accepted</span>`
+                    : `<span class="badge-pending">Pending Order</span>`;
+
+                return `
+                    <tr>
+                        <td><strong>${item.itemName}</strong></td>
+                        <td><span class="btn-store-badge" style="font-size: 11px;">${item.typeOption}</span></td>
+                        <td><strong style="color: var(--primary-dark); font-size: 14px;">${item.quantity}</strong></td>
+                        <td>${statusBadge}</td>
+                        <td>
+                            <!-- Slide 18: After Accept -> only Edit and Remove buttons -->
+                            <div style="display: flex; gap: 6px;">
+                                ${!isAccepted ? `<button class="btn btn-sm btn-success" onclick="acceptItem(${item.id})" title="Accept for order"><i class="fa-solid fa-check"></i> Accept</button>` : ''}
+                                <button class="btn btn-sm btn-outline" onclick="openEditModal(${item.id})" title="Edit quantity or type"><i class="fa-solid fa-pen"></i> Edit</button>
+                                <button class="btn btn-sm btn-danger" onclick="deleteItem(${item.id})" title="Remove"><i class="fa-solid fa-trash"></i> Remove</button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        } catch (e) {
+            console.error(e);
+        }
+    }
+
+    async function submitShortListItem() {
+        const item = {
+            itemName: document.getElementById('itemName').value.trim(),
+            typeOption: document.getElementById('typeOption').value,
+            quantity: parseInt(document.getElementById('itemQty').value)
+        };
+
+        try {
+            const resp = await fetch('/api/shortlist/add', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(item)
+            });
+
+            if (resp.ok) {
+                showToast('Item saved to Short List!', 'success');
+                closeModal('addItemModal');
+                document.getElementById('addItemForm').reset();
+                loadShortList();
+            } else {
+                showToast('Could not save item.', 'danger');
+            }
+        } catch (e) {
+            console.error(e);
+            showToast('Error saving item.', 'danger');
+        }
+    }
+
+    async function acceptItem(id) {
+        try {
+            const resp = await fetch(`/api/shortlist/${id}/accept`, { method: 'PUT' });
+            if (resp.ok) {
+                showToast('Item marked as Accepted for order!', 'success');
+                loadShortList();
+            }
+        } catch (e) {
+            console.error(e);
+        }
+    }
+
+    function openEditModal(id) {
+        const item = shortListItems.find(i => i.id === id);
+        if (!item) return;
+
+        document.getElementById('editItemId').value = item.id;
+        document.getElementById('editItemName').value = item.itemName;
+        document.getElementById('editTypeOption').value = item.typeOption;
+        document.getElementById('editItemQty').value = item.quantity;
+        document.getElementById('editItemModal').classList.add('active');
+    }
+
+    async function submitEditItem() {
+        const id = document.getElementById('editItemId').value;
+        const updated = {
+            itemName: document.getElementById('editItemName').value.trim(),
+            typeOption: document.getElementById('editTypeOption').value,
+            quantity: parseInt(document.getElementById('editItemQty').value)
+        };
+
+        try {
+            const resp = await fetch(`/api/shortlist/${id}/edit`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(updated)
+            });
+
+            if (resp.ok) {
+                showToast('Item updated successfully!', 'success');
+                closeModal('editItemModal');
+                loadShortList();
+            }
+        } catch (e) {
+            console.error(e);
+        }
+    }
+
+    async function deleteItem(id) {
+        if (!confirm('Remove this item from Short List?')) return;
+        try {
+            const resp = await fetch(`/api/shortlist/${id}`, { method: 'DELETE' });
+            if (resp.ok) {
+                showToast('Item removed.', 'success');
+                loadShortList();
+            }
+        } catch (e) {
+            console.error(e);
+        }
+    }
+
+    function openModal(id) {
+        document.getElementById(id).classList.add('active');
+    }
+
+    function closeModal(id) {
+        document.getElementById(id).classList.remove('active');
+    }
+</script>
+
+</body>
+</html>

@@ -1,0 +1,76 @@
+[INFO] Scanning for projects...
+[INFO] 
+[INFO] ---------------------< com.ekvira:ekvira-medical >----------------------
+[INFO] Building New Ekvira Medical and General Stores 1.0.0
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] >>> spring-boot:3.2.5:run (default-cli) > test-compile @ ekvira-medical >>>
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ ekvira-medical ---
+[INFO] Copying 1 resource from src\main\resources to target\classes
+[INFO] Copying 22 resources from src\main\resources to target\classes
+[INFO] 
+[INFO] --- compiler:3.11.0:compile (default-compile) @ ekvira-medical ---
+[INFO] Nothing to compile - all classes are up to date
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ ekvira-medical ---
+[INFO] skip non existing resourceDirectory C:\Users\Asus\Downloads\ekvira medical\src\test\resources
+[INFO] 
+[INFO] --- compiler:3.11.0:testCompile (default-testCompile) @ ekvira-medical ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] <<< spring-boot:3.2.5:run (default-cli) < test-compile @ ekvira-medical <<<
+[INFO] 
+[INFO] 
+[INFO] --- spring-boot:3.2.5:run (default-cli) @ ekvira-medical ---
+[INFO] Attaching agents: []
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+ :: Spring Boot ::                (v3.2.5)
+
+2026-11-27T18:52:41.643+05:30  INFO 14344 --- [ekvira-medical] [  restartedMain] c.e.medical.EkviraMedicalApplication     : Starting EkviraMedicalApplication using Java 17.0.21 with PID 14344 (C:\Users\Asus\Downloads\ekvira medical\target\classes started by Asus in C:\Users\Asus\Downloads\ekvira medical)
+2026-11-27T18:52:41.648+05:30  INFO 14344 --- [ekvira-medical] [  restartedMain] c.e.medical.EkviraMedicalApplication     : No active profile set, falling back to 1 default profile: "default"
+2026-11-27T18:52:41.724+05:30  INFO 14344 --- [ekvira-medical] [  restartedMain] .e.DevToolsPropertyDefaultsPostProcessor : Devtools property defaults active! Set 'spring.devtools.add-properties' to 'false' to disable
+2026-11-27T18:52:41.731+05:30  INFO 14344 --- [ekvira-medical] [  restartedMain] .e.DevToolsPropertyDefaultsPostProcessor : For additional web related logging consider setting the 'logging.level.web' property to 'DEBUG'
+2026-11-27T18:52:42.662+05:30  INFO 14344 --- [ekvira-medical] [  restartedMain] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2026-11-27T18:52:42.781+05:30  INFO 14344 --- [ekvira-medical] [  restartedMain] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 102 ms. Found 13 JPA repository interfaces.
+2026-11-27T18:52:43.662+05:30  INFO 14344 --- [ekvira-medical] [  restartedMain] o.s.b.w.embedded.tomcat.TomcatWebServer  : Tomcat initialized with ports 8443 (https), 8080 (http)
+2026-11-27T18:52:43.686+05:30  INFO 14344 --- [ekvira-medical] [  restartedMain] o.apache.catalina.core.StandardService   : Starting service [Tomcat]
+2026-11-27T18:52:43.688+05:30  INFO 14344 --- [ekvira-medical] [  restartedMain] o.apache.catalina.core.StandardEngine    : Starting Servlet engine: [Apache Tomcat/10.1.20]
+2026-11-27T18:52:43.741+05:30  INFO 14344 --- [ekvira-medical] [  restartedMain] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring embedded WebApplicationContext
+2026-11-27T18:52:43.741+05:30  INFO 14344 --- [ekvira-medical] [  restartedMain] w.s.c.ServletWebServerApplicationContext : Root WebApplicationContext: initialization completed in 1995 ms
+2026-11-27T18:52:43.772+05:30  INFO 14344 --- [ekvira-medical] [  restartedMain] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Starting...
+2026-11-27T18:52:44.007+05:30  INFO 14344 --- [ekvira-medical] [  restartedMain] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Added connection conn0: url=jdbc:h2:mem:ekviradb user=SA
+2026-11-27T18:52:44.011+05:30  INFO 14344 --- [ekvira-medical] [  restartedMain] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Start completed.
+2026-11-27T18:52:44.024+05:30  INFO 14344 --- [ekvira-medical] [  restartedMain] o.s.b.a.h2.H2ConsoleAutoConfiguration    : H2 console available at '/h2-console'. Database available at 'jdbc:h2:mem:ekviradb'
+2026-11-27T18:52:44.209+05:30  INFO 14344 --- [ekvira-medical] [  restartedMain] o.hibernate.jpa.internal.util.LogHelper  : HHH000204: Processing PersistenceUnitInfo [name: default]
+2026-11-27T18:52:44.274+05:30  INFO 14344 --- [ekvira-medical] [  restartedMain] org.hibernate.Version                    : HHH000412: Hibernate ORM core version 6.4.4.Final
+2026-11-27T18:52:44.333+05:30  INFO 14344 --- [ekvira-medical] [  restartedMain] o.h.c.internal.RegionFactoryInitiator    : HHH000026: Second-level cache disabled
+2026-11-27T18:52:44.590+05:30  INFO 14344 --- [ekvira-medical] [  restartedMain] o.s.o.j.p.SpringPersistenceUnitInfo      : No LoadTimeWeaver setup: ignoring JPA class transformer
+2026-11-27T18:52:45.999+05:30  INFO 14344 --- [ekvira-medical] [  restartedMain] o.h.e.t.j.p.i.JtaPlatformInitiator       : HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
+2026-11-27T18:52:46.108+05:30  INFO 14344 --- [ekvira-medical] [  restartedMain] j.LocalContainerEntityManagerFactoryBean : Initialized JPA EntityManagerFactory for persistence unit 'default'
+2026-11-27T18:52:46.483+05:30  INFO 14344 --- [ekvira-medical] [  restartedMain] o.s.d.j.r.query.QueryEnhancerFactory     : Hibernate is in classpath; If applicable, HQL parser will be used.
+2026-11-27T18:52:47.440+05:30  WARN 14344 --- [ekvira-medical] [  restartedMain] JpaBaseConfiguration$JpaWebConfiguration : spring.jpa.open-in-view is enabled by default. Therefore, database queries may be performed during view rendering. Explicitly configure spring.jpa.open-in-view to disable this warning
+2026-11-27T18:52:48.350+05:30  INFO 14344 --- [ekvira-medical] [  restartedMain] o.s.s.web.DefaultSecurityFilterChain     : Will secure any request with [org.springframework.security.web.session.DisableEncodeUrlFilter@1041ac77, org.springframework.security.web.context.request.async.WebAsyncManagerIntegrationFilter@1d5a07c5, org.springframework.security.web.context.SecurityContextHolderFilter@153e2c7a, org.springframework.security.web.header.HeaderWriterFilter@7b2b55e3, org.springframework.web.filter.CorsFilter@11b9fd0c, org.springframework.security.web.authentication.logout.LogoutFilter@256c0413, org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter@7ec8383a, org.springframework.security.web.savedrequest.RequestCacheAwareFilter@53b9c000, org.springframework.security.web.servletapi.SecurityContextHolderAwareRequestFilter@63d36ce4, org.springframework.security.web.authentication.AnonymousAuthenticationFilter@4995ae0, org.springframework.security.web.access.ExceptionTranslationFilter@57ec48b7, org.springframework.security.web.access.intercept.AuthorizationFilter@20185abe]
+2026-11-27T18:52:49.011+05:30  INFO 14344 --- [ekvira-medical] [  restartedMain] o.s.b.d.a.OptionalLiveReloadServer       : LiveReload server is running on port 35729
+2026-11-27T18:52:49.463+05:30  INFO 14344 --- [ekvira-medical] [  restartedMain] o.a.t.util.net.NioEndpoint.certificate   : Connector [https-jsse-nio-0.0.0.0-8443], TLS virtual host [_default_], certificate type [UNDEFINED] configured from keystore [C:\Users\Asus\.keystore] using alias [ekvira] with trust store [null]
+2026-11-27T18:52:49.508+05:30  INFO 14344 --- [ekvira-medical] [  restartedMain] o.s.b.w.embedded.tomcat.TomcatWebServer  : Tomcat started on ports 8443 (https), 8080 (http) with context path ''
+2026-11-27T18:52:49.536+05:30  INFO 14344 --- [ekvira-medical] [  restartedMain] c.e.medical.EkviraMedicalApplication     : Started EkviraMedicalApplication in 8.334 seconds (process running for 8.805)
+==================================================================
+  NEW EKVIRA MEDICAL AND GENERAL STORES - STARTED SUCCESSFULLY!  
+  Desktop URL:                http://localhost:8080                
+  Mobile / Tablet (HTTP):     http://10.18.0.43:8080
+  Mobile Live Camera (HTTPS): https://10.18.0.43:8443
+  Admin Login:     admin / admin123                              
+  Employee Login:  yogesh / yogesh123                            
+==================================================================
+2026-11-27T18:52:52.563+05:30  INFO 14344 --- [ekvira-medical] [0.0-8443-exec-5] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring DispatcherServlet 'dispatcherServlet'
+2026-11-27T18:52:52.579+05:30  INFO 14344 --- [ekvira-medical] [0.0-8443-exec-5] o.s.web.servlet.DispatcherServlet        : Initializing Servlet 'dispatcherServlet'
+2026-11-27T18:52:52.583+05:30  INFO 14344 --- [ekvira-medical] [0.0-8443-exec-5] o.s.web.servlet.DispatcherServlet        : Completed initialization in 4 ms
+2026-11-27T18:52:54.575+05:30  WARN 14344 --- [ekvira-medical] [0.0-8443-exec-2] .w.s.m.s.DefaultHandlerExceptionResolver : Resolved [org.springframework.http.converter.HttpMessageNotReadableException: JSON parse error: Unexpected character ('q' (code 113)): was expecting double-quote to start field name]

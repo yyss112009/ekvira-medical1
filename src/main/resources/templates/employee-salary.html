@@ -1,0 +1,308 @@
+﻿<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Employee Salary & Payroll - New Ekvira Medical Stores</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+<body>
+
+<div class="app-container">
+    <div th:replace="~{fragments/navigation :: sidebar('employees')}"></div>
+
+    <div class="main-wrapper">
+        <div th:replace="~{fragments/navigation :: topbar('Staff Salary & Payslip')}"></div>
+
+        <div class="content-area">
+            <!-- Header & Employee Selection -->
+            <div class="card" style="margin-bottom: 24px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
+                    <div>
+                        <a href="/employees" class="btn btn-sm btn-outline" style="margin-bottom: 8px;">
+                            <i class="fa-solid fa-arrow-left"></i> Back to Staff List
+                        </a>
+                        <h2 style="font-size: 22px; color: var(--primary-dark);" id="salaryEmpName">Salary — Employee</h2>
+                        <p style="font-size: 13px; color: var(--gray-500);">Automatic salary calculation follows QR attendance. Absent days are auto-deducted.</p>
+                    </div>
+
+                    <div style="display: flex; gap: 12px; align-items: center;">
+                        <span class="btn-store-badge"><i class="fa-solid fa-calendar-check"></i> Scheduler Active (2nd of month)</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Salary Calculation Card (Slide 16) -->
+            <div class="card" style="margin-bottom: 24px;">
+                <h3 style="font-size: 17px; margin-bottom: 16px;"><i class="fa-solid fa-calculator text-teal"></i> Monthly Attendance & Salary Breakup</h3>
+
+                <div class="table-responsive">
+                    <table class="custom-table">
+                        <thead>
+                            <tr>
+                                <th>Month</th>
+                                <th>Working Days</th>
+                                <th>Present</th>
+                                <th>Absent</th>
+                                <th>Base Salary</th>
+                                <th>Per Day Rate</th>
+                                <th>Cut (Deduction)</th>
+                                <th>Net Payable Salary</th>
+                                <th>Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="salaryTableBody">
+                            <tr>
+                                <td colspan="10" style="text-align: center; color: var(--gray-500); padding: 20px;">Computing salary record...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Payment & Sharing Box (Slide 17) -->
+            <div id="salaryReceiptSection" style="display: none;">
+                <div class="card" style="border: 2px solid var(--primary-border); background: var(--primary-soft);">
+                    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
+                        <div>
+                            <span class="badge-paid" style="font-size: 13px;"><i class="fa-solid fa-circle-check"></i> Payment Successful</span>
+                            <h3 style="font-size: 18px; color: var(--primary-dark); margin-top: 6px;">Salary Slip & Receipt Generated</h3>
+                            <p style="font-size: 13px; color: var(--gray-700);">Download the official PDF receipt or send directly to the employee via WhatsApp / Email.</p>
+                        </div>
+
+                        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                            <a id="btnViewPdf" href="#" target="_blank" class="btn btn-outline-primary">
+                                <i class="fa-solid fa-eye"></i> View Slip PDF
+                            </a>
+                            <a id="btnDownloadPdf" href="#" target="_blank" class="btn btn-primary">
+                                <i class="fa-solid fa-download"></i> Download PDF
+                            </a>
+                            <button type="button" id="btnShareWhatsappPdf" class="btn btn-success" onclick="shareSalarySlipWhatsappWithPdf()">
+                                <i class="fa-brands fa-whatsapp"></i> Share Slip + PDF on WhatsApp
+                            </button>
+                            <button type="button" id="btnShareNativePdf" class="btn btn-outline-primary" onclick="shareSalaryPdfFile()" title="Attach & Send PDF File directly">
+                                <i class="fa-solid fa-share-nodes"></i> Send PDF File
+                            </button>
+                            <a id="btnShareEmail" href="#" class="btn btn-outline">
+                                <i class="fa-solid fa-envelope"></i> Email Slip
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Pay Salary Mode (Slide 17) -->
+<div class="modal-overlay" id="paySalaryModal">
+    <div class="modal-content" style="max-width: 480px;">
+        <div class="modal-header">
+            <h3><i class="fa-solid fa-money-check-dollar text-teal"></i> Paid the Salary</h3>
+            <button class="modal-close" onclick="closeModal('paySalaryModal')">&times;</button>
+        </div>
+
+        <div>
+            <p style="font-size: 13.5px; color: var(--gray-700); margin-bottom: 16px;">
+                Select payment mode to disburse net payable salary of <strong id="modalPayAmount" style="color: var(--primary-dark);">₹ 0.00</strong>:
+            </p>
+
+            <div class="form-group">
+                <label class="form-label">Payment Mode *</label>
+                <div style="display: flex; gap: 12px;">
+                    <label style="flex: 1; padding: 12px; border: 1.5px solid var(--gray-200); border-radius: var(--radius-sm); cursor: pointer; text-align: center;">
+                        <input type="radio" name="payModeRadio" value="Online" checked>
+                        <strong style="margin-left: 6px;">Online (UPI / NEFT)</strong>
+                    </label>
+                    <label style="flex: 1; padding: 12px; border: 1.5px solid var(--gray-200); border-radius: var(--radius-sm); cursor: pointer; text-align: center;">
+                        <input type="radio" name="payModeRadio" value="Offline">
+                        <strong style="margin-left: 6px;">Offline (Cash)</strong>
+                    </label>
+                </div>
+            </div>
+
+            <button type="button" class="btn btn-success" style="width: 100%; padding: 12px; margin-top: 10px;" onclick="confirmSalaryPayment()">
+                <i class="fa-solid fa-check"></i> Confirm Payment & Generate PDF Slip
+            </button>
+        </div>
+    </div>
+</div>
+
+<script src="/js/app.js"></script>
+<script>
+    const urlParams = new URLSearchParams(window.location.search);
+    let targetEmployeeId = urlParams.get('employeeId') || 1;
+    let currentSalaryRecord = null;
+    let allEmployeeSalaryRecords = [];
+
+    document.addEventListener('DOMContentLoaded', () => {
+        loadSalaryBreakup();
+    });
+
+    async function loadSalaryBreakup() {
+        try {
+            const resp = await fetch(`/api/employees/${targetEmployeeId}/salary/history`);
+            if (!resp.ok) return;
+
+            const data = await resp.json();
+            allEmployeeSalaryRecords = data.records || [];
+            if (allEmployeeSalaryRecords.length === 0) return;
+
+            const emp = allEmployeeSalaryRecords[0].employee;
+            document.getElementById('salaryEmpName').textContent = `Salary — ${emp.name} (${data.pendingMonthsCount} Pending)`;
+
+            const tbody = document.getElementById('salaryTableBody');
+
+            tbody.innerHTML = allEmployeeSalaryRecords.map(rec => {
+                const isPaid = rec.status === 'Paid';
+                const statusBadge = isPaid
+                    ? `<span class="badge-paid"><i class="fa-solid fa-circle-check"></i> Paid (${rec.paidDate || 'Done'})</span>`
+                    : `<span class="badge-pending" style="color: #dc2626; background: #fee2e2;"><i class="fa-solid fa-clock"></i> Pending</span>`;
+
+                const actionBtn = isPaid
+                    ? `<div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                            <a href="/api/employees/salary/${rec.id}/pdf" target="_blank" class="btn btn-sm btn-outline-primary"><i class="fa-solid fa-file-pdf"></i> Slip</a>
+                            <button class="btn btn-sm btn-success" onclick="selectReceiptRecord(${rec.id})" title="Share Slip & PDF on WhatsApp"><i class="fa-brands fa-whatsapp"></i> Share</button>
+                       </div>`
+                    : `<button class="btn btn-sm btn-success" onclick="openPaySalaryModal(${rec.id})"><i class="fa-solid fa-hand-holding-dollar"></i> Paid the Salary</button>`;
+
+                return `
+                    <tr>
+                        <td><strong>${rec.month}</strong></td>
+                        <td>${rec.workingDays}</td>
+                        <td><span class="badge-instock">${rec.presentDays}</span></td>
+                        <td><span class="badge-low-stock">${rec.absentDays}</span></td>
+                        <td>${formatCurrency(rec.totalSalary)}</td>
+                        <td>${formatCurrency(rec.perDaySalary)}</td>
+                        <td style="color: #dc2626;">- ${formatCurrency(rec.salaryCut)}</td>
+                        <td><strong style="color: var(--primary-dark); font-size: 15px;">${formatCurrency(rec.netSalary)}</strong></td>
+                        <td>${statusBadge}</td>
+                        <td>${actionBtn}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            const latestPaid = allEmployeeSalaryRecords.find(r => r.status === 'Paid');
+            if (latestPaid) {
+                showReceiptSection(latestPaid);
+            }
+        } catch (e) {
+            console.error(e);
+        }
+    }
+
+    function selectReceiptRecord(recordId) {
+        const rec = allEmployeeSalaryRecords.find(r => r.id === recordId);
+        if (rec) {
+            showReceiptSection(rec);
+            document.getElementById('salaryReceiptSection').scrollIntoView({ behavior: 'smooth' });
+        }
+    }
+
+    function openPaySalaryModal(recordId) {
+        currentSalaryRecord = recordId
+            ? allEmployeeSalaryRecords.find(r => r.id === recordId)
+            : allEmployeeSalaryRecords[0];
+        if (!currentSalaryRecord) return;
+        document.getElementById('modalPayAmount').textContent = formatCurrency(currentSalaryRecord.netSalary);
+        document.getElementById('paySalaryModal').classList.add('active');
+    }
+
+    async function confirmSalaryPayment() {
+        if (!currentSalaryRecord) return;
+
+        const selectedMode = document.querySelector('input[name="payModeRadio"]:checked').value;
+
+        try {
+            const resp = await fetch(`/api/employees/salary/${currentSalaryRecord.id}/pay`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ paymentMode: selectedMode })
+            });
+
+            const result = await resp.json();
+            if (resp.ok) {
+                showToast(result.message || 'Payment successful!', 'success');
+                closeModal('paySalaryModal');
+                currentSalaryRecord = result.salaryRecord;
+                await loadSalaryBreakup();
+                showReceiptSection(currentSalaryRecord);
+            } else {
+                showToast('Failed to mark payment.', 'danger');
+            }
+        } catch (e) {
+            console.error(e);
+            showToast('Server error recording salary payment.', 'danger');
+        }
+    }
+
+    function showReceiptSection(record) {
+        currentSalaryRecord = record;
+        const section = document.getElementById('salaryReceiptSection');
+        section.style.display = 'block';
+
+        const pdfUrl = `/api/employees/salary/${record.id}/pdf`;
+        document.getElementById('btnViewPdf').href = pdfUrl;
+        document.getElementById('btnDownloadPdf').href = `${pdfUrl}?download=true`;
+
+        const emp = record.employee;
+        const fullPdfLink = `${window.location.origin}${pdfUrl}`;
+        const msg = `*NEW EKVIRA MEDICAL CHOPDA*\nChinch chauwk, Nagalwadi Road, Chopda | Mob: 7020778208\n\nDear ${emp.name},\nYour salary for *${record.month}* has been processed!\nNet Payable: *₹ ${record.netSalary.toFixed(2)}*\nMode: ${record.paymentMode || 'Online'}\n\n📄 *Salary Slip PDF:*\n${fullPdfLink}\n\nThank you for your dedicated service!`;
+
+        // Email link
+        const mailtoUrl = `mailto:${emp.email || ''}?subject=Salary Slip - ${record.month} - New Ekvira Medical Chopda&body=${encodeURIComponent(msg)}`;
+        document.getElementById('btnShareEmail').href = mailtoUrl;
+    }
+
+    async function shareSalaryPdfFile() {
+        if (!currentSalaryRecord) return;
+        const pdfUrl = `/api/employees/salary/${currentSalaryRecord.id}/pdf`;
+        try {
+            const response = await fetch(pdfUrl);
+            const blob = await response.blob();
+            const fileName = `Salary_Slip_${(currentSalaryRecord.employee?.name || 'Employee').replace(/\s+/g, '_')}_${currentSalaryRecord.month.replace(/\s+/g, '_')}.pdf`;
+            const file = new File([blob], fileName, { type: 'application/pdf' });
+
+            if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                await navigator.share({
+                    title: `Salary Slip - ${currentSalaryRecord.month}`,
+                    text: `Salary Slip for ${currentSalaryRecord.employee?.name} (${currentSalaryRecord.month}) - New Ekvira Medical Chopda`,
+                    files: [file]
+                });
+                return;
+            }
+        } catch (err) {
+            console.warn('Direct PDF file share unavailable, falling back to WhatsApp PDF link:', err);
+        }
+        shareSalarySlipWhatsappWithPdf();
+    }
+
+    function shareSalarySlipWhatsappWithPdf() {
+        if (!currentSalaryRecord) return;
+        const emp = currentSalaryRecord.employee;
+        const fullPdfLink = `${window.location.origin}/api/employees/salary/${currentSalaryRecord.id}/pdf?download=true`;
+        const msg = `*NEW EKVIRA MEDICAL CHOPDA*\nChinch chauwk, Nagalwadi Road, Chopda | Mob: 7020778208\n\n` +
+            `Dear ${emp.name},\nYour salary slip for *${currentSalaryRecord.month}* is ready.\n` +
+            `Present Days: ${currentSalaryRecord.presentDays} / ${currentSalaryRecord.workingDays}\n` +
+            `Net Payable: *₹ ${currentSalaryRecord.netSalary.toFixed(2)}*\n` +
+            `Payment Mode: ${currentSalaryRecord.paymentMode || 'Online'}\n\n` +
+            `📄 *Download Salary Slip PDF:*\n${fullPdfLink}\n\n` +
+            `Thank you for your dedicated service!`;
+
+        const cleanMob = (emp.mobile || '').replace(/[^0-9]/g, '');
+        const phoneParam = cleanMob.length === 10 ? `91${cleanMob}` : cleanMob;
+        const whatsappUrl = phoneParam
+            ? `https://api.whatsapp.com/send?phone=${phoneParam}&text=${encodeURIComponent(msg)}`
+            : `https://api.whatsapp.com/send?text=${encodeURIComponent(msg)}`;
+        window.open(whatsappUrl, '_blank');
+    }
+
+    function closeModal(id) {
+        document.getElementById(id).classList.remove('active');
+    }
+</script>
+
+</body>
+</html>

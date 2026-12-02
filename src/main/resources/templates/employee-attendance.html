@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Employee Attendance &amp; QR Login - New Ekvira Medical Stores</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- QR Code Generator & Scanner Libraries (Local + CDN Fallback) -->
+    <script src="/js/qrcode.min.js"></script>
+    <script src="/js/html5-qrcode.min.js"></script>
+    <script>if (typeof Html5Qrcode === 'undefined') { document.write('<script src="https://unpkg.com/html5-qrcode"><\/script>'); }</script>
+    <style>
+        #qr-reader {
+            width: 100%;
+            max-width: 420px;
+            margin: 0 auto;
+            border-radius: var(--radius);
+            overflow: hidden;
+            border: 2px dashed var(--primary);
+        }
+
+        .legend-bar {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            font-size: 13px;
+            margin-top: 14px;
+            flex-wrap: wrap;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .legend-color {
+            width: 14px;
+            height: 14px;
+            border-radius: 4px;
+        }
+
+        .legend-color.green { background: #10b981; }
+        .legend-color.red { background: #ef4444; }
+        .legend-color.grey { background: #cbd5e1; }
+
+        /* Mobile fullscreen scanner feel */
+        @media (max-width: 640px) {
+            #qr-reader {
+                max-width: 100%;
+                min-height: 280px;
+                border-radius: 12px;
+            }
+
+            .scanner-btn-row {
+                flex-direction: column !important;
+                gap: 10px !important;
+            }
+
+            .scanner-btn-row .btn,
+            .scanner-btn-row label.btn {
+                width: 100% !important;
+                min-height: 48px !important;
+                font-size: 15px !important;
+                justify-content: center !important;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <div th:replace="~{fragments/navigation :: sidebar('attendance')}"></div>
+
+    <div class="main-wrapper">
+        <div th:replace="~{fragments/navigation :: topbar('Attendance &amp; QR Login')}"></div>
+
+        <div class="content-area">
+            <div class="attendance-split-layout">
+
+                <!-- ========================================================= -->
+                <!-- LEFT BOX FOR EMPLOYEE: CAMERA QR SCANNER & TODAY LOGIN   -->
+                <!-- ========================================================= -->
+                <div th:if="${#strings.contains(role, 'EMPLOYEE')}" class="card">
+                    <div style="text-align: center; margin-bottom: 16px;">
+                        <span class="btn-store-badge" style="display: inline-flex; margin-bottom: 8px;">
+                            <i class="fa-solid fa-camera"></i> Today Login
+                        </span>
+                        <h2 style="font-size: 20px; color: var(--primary-dark);">SCAN STORE QR</h2>
+                        <p style="font-size: 13px; color: var(--gray-500);">कॅमेरा उघडा आणि मेडिकल स्टोअरचा QR कोड स्कॅन करून आजची हजेरी नोंदवा</p>
+                    </div>
+
+                    <!-- Attendance Required / Status Notice -->
+                    <div id="empAttendanceRequirementNotice" style="margin-bottom: 16px; padding: 12px; border-radius: var(--radius-sm); font-size: 13px; text-align: center;">
+                        <span class="badge-attendance-pending"><i class="fa-solid fa-triangle-exclamation"></i> Today's Attendance is Required</span>
+                    </div>
+
+                    <!-- Scanner Container -->
+                    <div class="scanner-viewport" id="employeeScannerViewport" style="display: none; margin-bottom: 16px;">
+                        <div id="qr-reader" style="min-height: 280px; background: #000;"></div>
+                    </div>
+
+                    <!-- Scan Trigger & Controls Buttons -->
+                    <div class="scanner-btn-row" style="display: flex; flex-direction: column; gap: 10px;">
+                        <button class="btn btn-primary" id="btnStartScan" onclick="startCameraScanner()" style="min-height: 48px; font-size: 15px;">
+                            <i class="fa-solid fa-camera"></i> Open Camera Scanner
+                        </button>
+                        <div id="scannerActiveControls" class="scanner-btn-row" style="display: none; flex-direction: row; gap: 8px; flex-wrap: wrap;">
+                            <button class="btn btn-sm btn-outline" id="btnFlipAttCamera" onclick="switchAttCamera()" style="flex: 1; min-height: 44px;">
+                                <i class="fa-solid fa-camera-rotate"></i> Flip Camera
+                            </button>
+                            <button class="btn btn-sm btn-outline" onclick="stopCameraScanner()" style="flex: 1; min-height: 44px;">
+                                <i class="fa-solid fa-stop"></i> Close Camera
+                            </button>
+                        </div>
+                        <label class="btn btn-outline-primary btn-sm" style="cursor: pointer; margin: 0; text-align: center; min-height: 44px; font-size: 13px; display: flex; align-items: center; justify-content: center; gap: 8px;">
+                            <i class="fa-solid fa-image"></i> फोटो काढून स्कॅन करा
+                            <input type="file" id="attQrFileInput" accept="image/*" capture="environment" style="display: none;" onchange="handleAttQrImageUpload(this)">
+                        </label>
+                    </div>
+
+                    <div id="scanStatusBox" style="margin-top: 18px; padding: 12px; border-radius: var(--radius-sm); font-size: 13px; text-align: center; display: none;"></div>
+
+                    <!-- Mobile hint text -->
+                    <p style="margin-top: 12px; font-size: 12px; color: var(--gray-500); text-align: center; display: none;" id="mobileHintText">
+                        <i class="fa-solid fa-lightbulb" style="color: #f59e0b;"></i> "Open Camera Scanner" दाबा → QR कोड समोर धरा → आपोआप स्कॅन होईल!
+                    </p>
+                </div>
+
+                <!-- ========================================================= -->
+                <!-- LEFT BOX FOR ADMIN: EMPLOYEE ATTENDANCE QR CODE DISPLAY -->
+                <!-- ========================================================= -->
+                <div th:if="${#strings.contains(role, 'ADMIN')}" class="card">
+                    <div style="text-align: center; margin-bottom: 16px;">
+                        <span class="btn-store-badge" style="display: inline-flex; margin-bottom: 8px;">
+                            <i class="fa-solid fa-qrcode"></i> Admin View
+                        </span>
+                        <h2 style="font-size: 20px; color: var(--primary-dark);">ATTENDANCE QR CODE</h2>
+                        <p style="font-size: 13px; color: var(--gray-500);">Display this QR code for employee to scan via their "Today Login" scanner</p>
+                    </div>
+
+                    <!-- Employee Details & Status -->
+                    <div style="display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 12px;">
+                        <img id="adminViewEmpAvatar" src="/images/default-avatar.svg" style="width: 48px; height: 48px; border-radius: 50%; object-fit: cover; border: 2px solid var(--primary);">
+                        <div style="text-align: left;">
+                            <h4 id="adminViewEmpName" style="font-size: 16px; margin: 0; color: var(--gray-900);">Staff</h4>
+                            <span id="adminViewEmpIdBadge" class="btn-store-badge" style="font-size: 11px;">EMP--</span>
+                        </div>
+                    </div>
+
+                    <div id="adminViewStatusBadge" style="text-align: center; margin-bottom: 14px;"></div>
+
+                    <!-- QR Code Display Box -->
+                    <div class="qr-display-box" style="margin-bottom: 16px;">
+                        <div id="adminAttendanceQrHolder" class="qr-canvas-holder"></div>
+                        <p style="font-size: 11.5px; color: var(--gray-600); margin: 6px 0 0 0;">
+                            Employee scans this QR code to mark attendance for today (<span id="adminViewDate">Today</span>)
+                        </p>
+                    </div>
+
+                    <!-- Admin Action Buttons -->
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;">
+                        <button class="btn btn-outline" onclick="window.print()">
+                            <i class="fa-solid fa-print"></i> Print QR
+                        </button>
+                        <button class="btn btn-primary" id="adminManualMarkBtn" onclick="adminMarkPresent()">
+                            <i class="fa-solid fa-check"></i> Mark Present
+                        </button>
+                    </div>
+                </div>
+
+                <!-- ========================================================= -->
+                <!-- RIGHT BOX: MONTHLY ATTENDANCE CALENDAR (Slide 15)         -->
+                <!-- ========================================================= -->
+                <div class="card">
+                    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+                        <div>
+                            <div style="display: flex; align-items: center; gap: 8px;">
+                                <button type="button" class="btn btn-sm btn-outline" onclick="changeCalendarMonth(-1)" title="Previous Month">
+                                    <i class="fa-solid fa-chevron-left"></i>
+                                </button>
+                                <h3 style="font-size: 18px; color: var(--gray-900); margin: 0;">
+                                    <i class="fa-solid fa-calendar-days text-teal"></i> Attendance — <span id="calendarMonthTitle">Month Year</span>
+                                </h3>
+                                <button type="button" class="btn btn-sm btn-outline" onclick="changeCalendarMonth(1)" title="Next Month">
+                                    <i class="fa-solid fa-chevron-right"></i>
+                                </button>
+                            </div>
+                            <p style="font-size: 12.5px; color: var(--gray-500); margin-top: 4px;" id="empCalendarSubtitle">Employee Attendance Calendar (Auto-continues each month)</p>
+                        </div>
+
+                        <!-- Month Selector / Legend -->
+                        <div class="legend-bar">
+                            <div class="legend-item"><span class="legend-color green"></span> <strong>Green:</strong> Present</div>
+                            <div class="legend-item"><span class="legend-color red"></span> <strong>Red:</strong> Absent</div>
+                            <div class="legend-item"><span class="legend-color grey"></span> <strong>Grey:</strong> Holiday</div>
+                        </div>
+                    </div>
+
+                    <!-- Calendar Day Headers -->
+                    <div class="calendar-grid" style="margin-top: 20px;">
+                        <div class="calendar-header-day">SUN</div>
+                        <div class="calendar-header-day">MON</div>
+                        <div class="calendar-header-day">TUE</div>
+                        <div class="calendar-header-day">WED</div>
+                        <div class="calendar-header-day">THU</div>
+                        <div class="calendar-header-day">FRI</div>
+                        <div class="calendar-header-day">SAT</div>
+                    </div>
+
+                    <!-- Calendar Cells -->
+                    <div class="calendar-grid" id="calendarDaysGrid" style="margin-top: 4px;">
+                        <!-- Dynamically filled with days -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="/js/app.js"></script>
+<script>
+    const urlParams = new URLSearchParams(window.location.search);
+    let targetEmployeeId = urlParams.get('employeeId') || null;
+    let autoScan = urlParams.get('scan') || urlParams.get('autoScan') || false;
+    let html5QrCode = null;
+
+    // Show mobile hint on small screens
+    if (window.innerWidth <= 640) {
+        const hint = document.getElementById('mobileHintText');
+        if (hint) hint.style.display = 'block';
+    }
+
+    document.addEventListener('DOMContentLoaded', async () => {
+        // If employeeId is not in URL, fetch logged-in employee
+        if (!targetEmployeeId) {
+            try {
+                const resp = await fetch('/api/employees/current');
+                if (resp.ok) {
+                    const emp = await resp.json();
+                    targetEmployeeId = emp.id;
+                    const subTitle = document.getElementById('empCalendarSubtitle');
+                    if (subTitle) subTitle.textContent = `Staff: ${emp.name}`;
+                } else {
+                    targetEmployeeId = 1; // Fallback
+                }
+            } catch (e) {
+                targetEmployeeId = 1;
+            }
+        }
+
+        // Load calendar
+        loadAttendanceCalendar();
+
+        // If Admin, render Employee Attendance QR Code
+        const adminQrHolder = document.getElementById('adminAttendanceQrHolder');
+        if (adminQrHolder) {
+            loadAdminEmployeeQr();
+        }
+
+        // If Employee, check today status & auto-scan if requested
+        const empNotice = document.getElementById('empAttendanceRequirementNotice');
+        if (empNotice) {
+            checkEmployeeAttendanceStatus();
+            if (autoScan) {
+                setTimeout(startCameraScanner, 400);
+            }
+        }
+    });
+
+    // Check Employee Today Status
+    async function checkEmployeeAttendanceStatus() {
+        try {
+            const resp = await fetch(`/api/employees/attendance/today-status?employeeId=${targetEmployeeId}`);
+            if (resp.ok) {
+                const data = await resp.json();
+                const notice = document.getElementById('empAttendanceRequirementNotice');
+                const statusBox = document.getElementById('scanStatusBox');
+
+                if (data.attendedToday) {
+                    notice.style.background = '#ecfdf5';
+                    notice.style.border = '1px solid #a7f3d0';
+                    notice.innerHTML = `<span class="badge-attendance-present" style="font-size: 13px;"><i class="fa-solid fa-circle-check"></i> Today's Attendance Marked: PRESENT (${data.scanTime || 'Logged in'})</span>`;
+
+                    if (statusBox) {
+                        statusBox.style.display = 'block';
+                        statusBox.style.background = '#ecfdf5';
+                        statusBox.style.color = '#065f46';
+                        statusBox.style.border = '1px solid #a7f3d0';
+                        statusBox.innerHTML = `<i class="fa-solid fa-circle-check"></i> <strong>Attendance Marked for Today!</strong> Checked in at ${data.scanTime || ''}`;
+                    }
+                } else {
+                    notice.style.background = '#fff1f2';
+                    notice.style.border = '1px solid #fecaca';
+                    notice.innerHTML = `<span class="badge-attendance-pending" style="font-size: 13px;"><i class="fa-solid fa-triangle-exclamation"></i> Today's Attendance is REQUIRED! Please scan store QR.</span>`;
+                }
+            }
+        } catch (e) {
+            console.error(e);
+        }
+    }
+
+    // Admin View: Load Employee QR
+    async function loadAdminEmployeeQr() {
+        if (!targetEmployeeId) return;
+        try {
+            const resp = await fetch(`/api/employees/${targetEmployeeId}/attendance/qr-token`);
+            if (!resp.ok) return;
+            const data = await resp.json();
+
+            document.getElementById('adminViewEmpName').textContent = data.employeeName;
+            document.getElementById('adminViewEmpIdBadge').textContent = `Staff ID: EMP-${data.employeeId}`;
+            document.getElementById('adminViewDate').textContent = new Date().toLocaleDateString('en-IN', {
+                day: 'numeric', month: 'short', year: 'numeric'
+            });
+
+            const statusBadge = document.getElementById('adminViewStatusBadge');
+            const manualBtn = document.getElementById('adminManualMarkBtn');
+            if (data.attendedToday) {
+                statusBadge.innerHTML = `<span class="badge-attendance-present" style="font-size: 12.5px;"><i class="fa-solid fa-circle-check"></i> Today: PRESENT (${data.scanTime || 'Marked'})</span>`;
+                manualBtn.style.display = 'none';
+            } else {
+                statusBadge.innerHTML = `<span class="badge-attendance-pending" style="font-size: 12.5px;"><i class="fa-solid fa-clock"></i> Today: ATTENDANCE PENDING (REQUIRED)</span>`;
+                manualBtn.style.display = 'inline-flex';
+            }
+
+            const scanUrl = `${window.location.origin}/attendance/scan-qr?empId=${data.employeeId}&token=${encodeURIComponent(data.storeQrToken || "EKVIRA-STORE-ATTENDANCE-CHOPDA-2026")}`;
+            renderQrCode('adminAttendanceQrHolder', scanUrl, 215, 215);
+        } catch (e) {
+            console.error(e);
+        }
+    }
+
+    // Render QR Code with QRCode.js
+    function renderQrCode(containerId, text, width = 200, height = 200) {
+        const container = document.getElementById(containerId);
+        if (!container) return;
+        container.innerHTML = "";
+        try {
+            if (typeof QRCode !== 'undefined') {
+                new QRCode(container, {
+                    text: text,
+                    width: width,
+                    height: height,
+                    colorDark: "#0d9488",
+                    colorLight: "#ffffff",
+                    correctLevel: (typeof QRCode.CorrectLevel !== 'undefined') ? QRCode.CorrectLevel.H : 2
+                });
+            } else {
+                container.innerHTML = `<p style="color: red; font-size: 12px;">Loading QR generator...</p>`;
+            }
+        } catch (e) {
+            console.error("QR render error:", e);
+        }
+    }
+
+    // Admin Manual Mark
+    async function adminMarkPresent() {
+        if (!targetEmployeeId) return;
+        try {
+            const resp = await fetch(`/api/employees/${targetEmployeeId}/attendance/manual`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ status: 'PRESENT' })
+            });
+            if (resp.ok) {
+                showToast("Attendance marked as PRESENT!", "success");
+                loadAdminEmployeeQr();
+                loadAttendanceCalendar();
+            }
+        } catch (e) {
+            console.error(e);
+        }
+    }
+
+    // Monthly Calendar (auto starts at current month and supports switching months)
+    let calCurrentDate = new Date();
+
+    function changeCalendarMonth(delta) {
+        calCurrentDate = new Date(calCurrentDate.getFullYear(), calCurrentDate.getMonth() + delta, 1);
+        loadAttendanceCalendar();
+    }
+
+    async function loadAttendanceCalendar() {
+        if (!targetEmployeeId) return;
+
+        const year = calCurrentDate.getFullYear();
+        const month = calCurrentDate.getMonth() + 1;
+
+        const monthNames = ["January", "February", "March", "April", "May", "June",
+            "July", "August", "September", "October", "November", "December"
+        ];
+        document.getElementById('calendarMonthTitle').textContent = `${monthNames[calCurrentDate.getMonth()]} ${year}`;
+
+        try {
+            const resp = await fetch(`/api/employees/${targetEmployeeId}/attendance/calendar?year=${year}&month=${month}`);
+            const data = await resp.json();
+            const grid = document.getElementById('calendarDaysGrid');
+
+            if (!data.calendar || data.calendar.length === 0) return;
+
+            const firstDayOfWeek = new Date(year, month - 1, 1).getDay();
+            let emptyCells = '';
+            for (let i = 0; i < firstDayOfWeek; i++) {
+                emptyCells += '<div class="cal-day-cell" style="background: transparent; border: none;"></div>';
+            }
+
+            const dayCells = data.calendar.map(d => {
+                let cellClass = '';
+                let statusLabel = '';
+
+                if (d.status === 'PRESENT') {
+                    cellClass = 'present';
+                    statusLabel = `<small><i class="fa-solid fa-check"></i> ${d.time || 'Present'}</small>`;
+                } else if (d.status === 'ABSENT') {
+                    cellClass = 'absent';
+                    statusLabel = '<small>Absent</small>';
+                } else if (d.status === 'HOLIDAY') {
+                    cellClass = 'holiday';
+                    statusLabel = '<small>Holiday</small>';
+                } else if (d.status === 'PENDING') {
+                    cellClass = 'today-pending';
+                    statusLabel = '<small>Today (Pending)</small>';
+                }
+
+                return `
+                    <div class="cal-day-cell ${cellClass}">
+                        <span>${d.day}</span>
+                        ${statusLabel}
+                    </div>
+                `;
+            }).join('');
+
+            grid.innerHTML = emptyCells + dayCells;
+        } catch (e) {
+            console.error(e);
+        }
+    }
+
+    // Camera Scanner Controls (Employee)
+    let availableAttCameras = [];
+    let currentAttCamIndex = 0;
+    let isAttScanning = false;
+
+    async function startCameraScanner() {
+        const viewport = document.getElementById('employeeScannerViewport');
+        const readerEl = document.getElementById('qr-reader');
+        const startBtn = document.getElementById('btnStartScan');
+        const activeControls = document.getElementById('scannerActiveControls');
+        const flipBtn = document.getElementById('btnFlipAttCamera');
+        const statusBox = document.getElementById('scanStatusBox');
+
+        if (viewport) viewport.style.display = 'block';
+        if (startBtn) startBtn.style.display = 'none';
+        if (activeControls) activeControls.style.display = 'flex';
+        if (statusBox) {
+            statusBox.style.display = 'block';
+            statusBox.style.background = '#f0fdfa';
+            statusBox.style.color = '#0f766e';
+            statusBox.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Initializing camera...';
+        }
+
+        await stopCameraScannerInternal();
+
+        if (!isLiveCameraSupported()) {
+            if (statusBox) {
+                statusBox.style.background = '#fffbeb';
+                statusBox.style.color = '#92400e';
+                statusBox.innerHTML = '<i class="fa-solid fa-lock"></i> मोबाईल Live Camera साठी HTTPS किंवा "फोटो काढून स्कॅन करा" वापरा.';
+            }
+            if (readerEl) {
+                readerEl.innerHTML = `
+                    <div style="padding: 22px 16px; text-align: center; color: #e2e8f0; background: #0f172a;">
+                        <i class="fa-solid fa-camera" style="font-size: 36px; color: #14b8a6; margin-bottom: 10px;"></i>
+                        <p style="font-size: 13px; margin: 0 0 14px 0; line-height: 1.5;">
+                            मोबाईलवर थेट Live Camera उघडण्यासाठी <strong>HTTPS</strong> आवश्यक आहे.<br>
+                            खालीलपैकी एक पर्याय निवडा:
+                        </p>
+                        <div style="display: flex; flex-direction: column; gap: 10px;">
+                            <a href="${getHttpsSwitchUrl()}" class="btn btn-primary" style="width: 100%; min-height: 46px;">
+                                <i class="fa-solid fa-video"></i> Live Camera उघडा (HTTPS)
+                            </a>
+                            <label class="btn btn-success" style="cursor: pointer; width: 100%; min-height: 46px; margin: 0;">
+                                <i class="fa-solid fa-camera"></i> फोटो काढून QR स्कॅन करा
+                                <input type="file" accept="image/*" capture="environment" style="display: none;" onchange="handleAttQrImageUpload(this)">
+                            </label>
+                        </div>
+                    </div>
+                `;
+            }
+            if (flipBtn) flipBtn.style.display = 'none';
+            return;
+        }
+
+        try {
+            if (readerEl) readerEl.innerHTML = '';
+            html5QrCode = new Html5Qrcode("qr-reader");
+
+            try {
+                availableAttCameras = await Html5Qrcode.getCameras();
+            } catch (e) {
+                availableAttCameras = [];
+            }
+
+            if (flipBtn) {
+                flipBtn.style.display = (availableAttCameras && availableAttCameras.length > 1) ? 'inline-flex' : 'none';
+            }
+
+            const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+            const config = {
+                fps: isMobile ? 12 : 15,
+                qrbox: (viewfinderWidth, viewfinderHeight) => {
+                    const edge = Math.min(viewfinderWidth, viewfinderHeight);
+                    const boxSize = Math.max(180, Math.min(280, Math.floor(edge * 0.74)));
+                    return { width: boxSize, height: boxSize };
+                },
+                aspectRatio: 1.0
+            };
+
+            const onScanSuccess = async (decodedText) => {
+                if (isAttScanning) return;
+                isAttScanning = true;
+                playScanSuccessBeep();
+                await stopCameraScanner();
+                submitAttendanceToken(decodedText);
+            };
+
+            if (availableAttCameras && availableAttCameras.length > 0) {
+                let targetId = availableAttCameras[currentAttCamIndex % availableAttCameras.length].id;
+                if (currentAttCamIndex === 0) {
+                    const backCam = availableAttCameras.find(c => /back|rear|environment/i.test(c.label));
+                    if (backCam) {
+                        targetId = backCam.id;
+                        currentAttCamIndex = availableAttCameras.indexOf(backCam);
+                    }
+                }
+                await html5QrCode.start(targetId, config, onScanSuccess, () => {});
+            } else {
+                try {
+                    await html5QrCode.start({ facingMode: { ideal: "environment" } }, config, onScanSuccess, () => {});
+                } catch (e1) {
+                    await html5QrCode.start({ facingMode: "user" }, config, onScanSuccess, () => {});
+                }
+            }
+
+            if (statusBox) {
+                statusBox.innerHTML = '<span style="color: #10b981;"><i class="fa-solid fa-video fa-fade"></i> Camera active — Point at store QR</span>';
+            }
+        } catch (err) {
+            console.error("Camera access error:", err);
+            await stopCameraScannerInternal();
+            if (statusBox) {
+                statusBox.style.background = '#fef2f2';
+                statusBox.style.color = '#b91c1c';
+                statusBox.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> Camera permission required or unavailable. Please use "फोटो काढून स्कॅन करा" button.';
+            }
+            if (startBtn) startBtn.style.display = 'inline-flex';
+            if (activeControls) activeControls.style.display = 'none';
+        }
+    }
+
+    async function switchAttCamera() {
+        if (!availableAttCameras || availableAttCameras.length < 2) return;
+        currentAttCamIndex = (currentAttCamIndex + 1) % availableAttCameras.length;
+        await startCameraScanner();
+    }
+
+    async function stopCameraScannerInternal() {
+        if (html5QrCode) {
+            const scanner = html5QrCode;
+            html5QrCode = null;
+            try {
+                if (scanner.isScanning) {
+                    await scanner.stop();
+                }
+            } catch (e) {}
+            try {
+                await scanner.clear();
+            } catch (e) {}
+        }
+    }
+
+    async function stopCameraScanner() {
+        await stopCameraScannerInternal();
+        const viewport = document.getElementById('employeeScannerViewport');
+        if (viewport) viewport.style.display = 'none';
+        const startBtn = document.getElementById('btnStartScan');
+        if (startBtn) startBtn.style.display = 'inline-flex';
+        const activeControls = document.getElementById('scannerActiveControls');
+        if (activeControls) activeControls.style.display = 'none';
+        const statusBox = document.getElementById('scanStatusBox');
+        if (statusBox) statusBox.style.display = 'none';
+        isAttScanning = false;
+    }
+
+    async function handleAttQrImageUpload(input) {
+        if (!input.files || input.files.length === 0) return;
+        const file = input.files[0];
+        input.value = '';
+
+        const statusBox = document.getElementById('scanStatusBox');
+        if (statusBox) {
+            statusBox.style.display = 'block';
+            statusBox.style.background = '#f0fdfa';
+            statusBox.style.color = '#0f766e';
+            statusBox.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> QR कोड शोधत आहे...';
+        }
+
+        try {
+            const decodedText = await scanQrFromImageFile(file);
+            playScanSuccessBeep();
+            await stopCameraScanner();
+            submitAttendanceToken(decodedText);
+        } catch (e) {
+            console.error("Scan file error:", e);
+            showToast("QR कोड फोटोमध्ये सापडला नाही. कृपया पुन्हा स्पष्ट फोटो काढा.", "danger");
+            if (statusBox) {
+                statusBox.style.background = '#fef2f2';
+                statusBox.style.color = '#b91c1c';
+                statusBox.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> QR सापडला नाही. पुन्हा प्रयत्न करा.';
+            }
+        }
+    }
+
+    async function submitAttendanceToken(token) {
+        try {
+            const resp = await fetch('/api/employees/attendance/scan', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    employeeId: targetEmployeeId,
+                    qrToken: token
+                })
+            });
+
+            const result = await resp.json();
+            if (resp.ok) {
+                showToast(result.message || "हजेरी यशस्वीरित्या नोंदवली गेली! Status: PRESENT", "success");
+                loadAttendanceCalendar();
+                checkEmployeeAttendanceStatus();
+            } else {
+                showToast(result.message || "अवैध QR कोड! कृपया न्यू एकविरा मेडिकलचा अधिकृत QR कोड स्कॅन करा.", "danger");
+            }
+        } catch (e) {
+            console.error(e);
+            showToast("हजेरी सेव्ह करताना सर्व्हर त्रुटी आली.", "danger");
+        } finally {
+            isAttScanning = false;
+        }
+    }
+</script>
+
+</body>
+</html>

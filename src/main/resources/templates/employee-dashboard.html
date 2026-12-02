@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Employee Portal - New Ekvira Medical Stores</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- HTML5 QR Code Scanner Library (Local + CDN Fallback) -->
+    <script src="/js/html5-qrcode.min.js"></script>
+    <script>if (typeof Html5Qrcode === 'undefined') { document.write('<script src="https://unpkg.com/html5-qrcode"><\/script>'); }</script>
+    <style>
+        .portal-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 24px;
+            margin-top: 20px;
+        }
+
+        .portal-tile {
+            background: #ffffff;
+            border-radius: var(--radius-lg);
+            padding: 28px 24px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--gray-200);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            text-decoration: none;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+            cursor: pointer;
+        }
+
+        .portal-tile:hover {
+            transform: translateY(-6px);
+            box-shadow: var(--shadow-lg);
+            border-color: var(--primary);
+        }
+
+        .tile-icon {
+            width: 70px;
+            height: 70px;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 30px;
+            margin-bottom: 18px;
+            transition: transform 0.3s ease;
+        }
+
+        .portal-tile:hover .tile-icon {
+            transform: scale(1.1);
+        }
+
+        .tile-icon.qr { background: #f0fdfa; color: #0d9488; }
+        .tile-icon.stock { background: #eff6ff; color: #3b82f6; }
+        .tile-icon.billing { background: #ecfdf5; color: #10b981; }
+        .tile-icon.borrowing { background: #fffbeb; color: #f59e0b; }
+        .tile-icon.profile { background: #faf5ff; color: #a855f7; }
+
+        .tile-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--gray-900);
+            margin-bottom: 8px;
+        }
+
+        .tile-desc {
+            font-size: 13px;
+            color: var(--gray-500);
+            line-height: 1.4;
+        }
+
+        #dashboard-qr-reader {
+            width: 100%;
+            max-width: 380px;
+            margin: 0 auto 16px auto;
+            border-radius: var(--radius);
+            overflow: hidden;
+            border: 2px dashed var(--primary);
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <!-- Sidebar -->
+    <div th:replace="~{fragments/navigation :: sidebar('emp-dashboard')}"></div>
+
+    <!-- Main Content -->
+    <div class="main-wrapper">
+        <div th:replace="~{fragments/navigation :: topbar('Employee Workspace')}"></div>
+
+        <div class="content-area">
+            <!-- Attendance Requirement Warning Banner (Dynamic) -->
+            <div id="attendanceRequiredBanner" class="attendance-banner required" style="display: none;">
+                <div class="banner-icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
+                <div class="banner-content">
+                    <h3>⚠️ Today's Attendance is Required! (आजची हजेरी अनिवार्य आहे)</h3>
+                    <p>Daily store check-in is required before starting work. Scan the store counter QR code using your camera.</p>
+                </div>
+                <div>
+                    <button class="btn btn-primary" onclick="openTodayLoginScannerModal()" style="background: #0d9488; border: none; font-weight: 700; padding: 12px 22px; box-shadow: 0 4px 14px rgba(13,148,136,0.35);">
+                        <i class="fa-solid fa-camera"></i> Scan Store QR (कॅमेऱ्याने हजेरी लावा)
+                    </button>
+                </div>
+            </div>
+
+            <!-- Attendance Marked Success Banner (Dynamic) -->
+            <div id="attendanceCompletedBanner" class="attendance-banner completed" style="display: none;">
+                <div class="banner-icon"><i class="fa-solid fa-circle-check"></i></div>
+                <div class="banner-content">
+                    <h3>✅ Today's Attendance Marked (हजेरी नोंदवली आहे)</h3>
+                    <p>Status: <strong>PRESENT</strong> • Checked-in at: <strong id="bannerCheckInTime">--</strong> • Welcome to work!</p>
+                </div>
+                <a href="/employees/attendance" class="btn btn-outline" style="border-color: #059669; color: #059669; font-weight: 600;">
+                    <i class="fa-solid fa-calendar-days"></i> View Calendar
+                </a>
+            </div>
+
+            <!-- Welcome Header -->
+            <div class="card" style="margin-bottom: 24px; background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%); color: #ffffff;">
+                <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px;">
+                    <div>
+                        <span style="background: rgba(255,255,255,0.2); padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 600;">Staff Portal</span>
+                        <h2 style="font-size: 26px; color: #ffffff; margin-top: 8px;">Hello, <span th:text="${fullName != null ? fullName : 'Employee'}">Employee</span>!</h2>
+                        <p style="font-size: 14px; opacity: 0.9; margin-top: 4px;">Welcome to New Ekvira Medical & General Stores, Chopda staff workspace.</p>
+                    </div>
+                    <div>
+                        <!-- Today Login button opens camera scanner directly -->
+                        <button id="btnHeaderTodayLogin" onclick="openTodayLoginScannerModal()" class="btn" style="background: #ffffff; color: #0f766e; font-weight: 700; padding: 12px 22px; cursor: pointer; border: none; border-radius: var(--radius); display: inline-flex; align-items: center; gap: 8px;">
+                            <i class="fa-solid fa-camera"></i> <span id="headerTodayLoginText">Today Login (Scan QR)</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Main 5 Tiles (Slide 23) -->
+            <h3 style="font-size: 18px; margin-bottom: 8px;">Quick Store Modules</h3>
+            <div class="portal-grid">
+                <!-- 1. Today Login: QR Scan (Click opens camera scanner!) -->
+                <div class="portal-tile" onclick="openTodayLoginScannerModal()" style="border-top: 4px solid var(--primary);">
+                    <div class="tile-icon qr">
+                        <i class="fa-solid fa-qrcode"></i>
+                    </div>
+                    <div class="tile-title">Today Login</div>
+                    <div id="tileAttendanceBadge" style="margin-bottom: 10px;">
+                        <span class="badge-attendance-pending"><i class="fa-solid fa-clock"></i> Required (Pending)</span>
+                    </div>
+                    <div class="tile-desc">Click to open camera scanner and scan the store QR code to mark today's attendance.</div>
+                </div>
+
+                <!-- 2. Stock Add -->
+                <a href="/stock/add" class="portal-tile">
+                    <div class="tile-icon stock">
+                        <i class="fa-solid fa-boxes-stacked"></i>
+                    </div>
+                    <div class="tile-title">Stock Add</div>
+                    <div class="tile-desc">Add new medicines, batch numbers, expiry dates, quantities, and prices.</div>
+                </a>
+
+                <!-- 3. Billing -->
+                <a href="/billing" class="portal-tile">
+                    <div class="tile-icon billing">
+                        <i class="fa-solid fa-receipt"></i>
+                    </div>
+                    <div class="tile-title">Billing</div>
+                    <div class="tile-desc">Generate customer invoices, search medicine from stock, and download bill PDFs.</div>
+                </a>
+
+                <!-- 4. Borrowing (Udhar) -->
+                <a href="/borrowing" class="portal-tile">
+                    <div class="tile-icon borrowing">
+                        <i class="fa-solid fa-book-bookmark"></i>
+                    </div>
+                    <div class="tile-title">Borrowing (Udhar)</div>
+                    <div class="tile-desc">Record customer udhar records (customer name, amount, address, and mobile).</div>
+                </a>
+
+                <!-- 5. Salary History & Pending Status (Point 3) -->
+                <div class="portal-tile" onclick="openEmpSalaryHistoryModal()" style="border-top: 4px solid #f59e0b;">
+                    <div class="tile-icon" style="background: #fef3c7; color: #d97706;">
+                        <i class="fa-solid fa-file-invoice-dollar"></i>
+                    </div>
+                    <div class="tile-title">My Salary History</div>
+                    <div id="tileSalaryPendingBadge" style="margin-bottom: 10px;">
+                        <span class="badge-pending" style="font-size: 12px;">Checking Salary...</span>
+                    </div>
+                    <div class="tile-desc">View monthly salary slips, attendance deductions, and how many months' salary is pending.</div>
+                </div>
+
+                <!-- 6. Profile -->
+                <a href="/profile" class="portal-tile">
+                    <div class="tile-icon profile">
+                        <i class="fa-solid fa-id-card"></i>
+                    </div>
+                    <div class="tile-title">My Profile</div>
+                    <div class="tile-desc">View your staff credentials, update password, and view store information.</div>
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Employee Salary History (Point 3) -->
+<div class="modal-overlay" id="empSalaryHistoryModal">
+    <div class="modal-content" style="max-width: 720px;">
+        <div class="modal-header">
+            <h3><i class="fa-solid fa-file-invoice-dollar text-teal"></i> My Monthly Salary History</h3>
+            <button class="modal-close" onclick="closeEmpSalaryHistoryModal()">&times;</button>
+        </div>
+
+        <div id="empSalarySummaryStrip" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px;"></div>
+
+        <div class="table-responsive">
+            <table class="custom-table">
+                <thead>
+                    <tr>
+                        <th>Month</th>
+                        <th>Present / Days</th>
+                        <th>Base Salary</th>
+                        <th>Cut</th>
+                        <th>Net Salary</th>
+                        <th>Status</th>
+                        <th>Slip</th>
+                    </tr>
+                </thead>
+                <tbody id="empSalaryHistoryBody">
+                    <tr><td colspan="7" style="text-align: center; padding: 20px;">Loading salary history...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Today Login Camera Scanner (Opened when Employee clicks Today Login) -->
+<div class="modal-overlay" id="todayLoginModal">
+    <div class="modal-content" style="max-width: 480px; text-align: center;">
+        <div class="modal-header">
+            <h3><i class="fa-solid fa-camera text-teal"></i> Today Login — Store Attendance</h3>
+            <button class="modal-close" onclick="closeTodayLoginScannerModal()">&times;</button>
+        </div>
+
+        <div style="margin-bottom: 12px;">
+            <p style="font-size: 13.5px; color: var(--gray-600); margin: 0 0 6px 0;">
+                New Ekvira Medical Store चा अधिकृत उपस्थिती QR कोड स्कॅन करा
+            </p>
+            <div id="scannerLiveStatus" class="scanner-status">
+                <i class="fa-solid fa-circle-dot fa-fade text-teal"></i> <span>कॅमेरा सुरू करत आहे...</span>
+            </div>
+        </div>
+
+        <!-- Camera Scanner Viewport -->
+        <div class="scanner-viewport">
+            <div id="dashboard-qr-reader" style="min-height: 280px; display: flex; align-items: center; justify-content: center; background: #0f172a; color: #fff;">
+                <div style="padding: 24px; text-align: center;">
+                    <i class="fa-solid fa-spinner fa-spin fa-2x text-teal"></i>
+                    <p style="margin-top: 10px; font-size: 13px; color: #cbd5e1;">कॅमेरा सुरू करत आहे...</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Camera Controls -->
+        <div class="scanner-controls-bar">
+            <!-- Camera Flip (Front/Back) -->
+            <button id="btnSwitchCamera" class="btn btn-sm btn-outline" onclick="switchDashboardCamera()" style="display: none; min-height: 44px;">
+                <i class="fa-solid fa-camera-rotate"></i> Flip Camera
+            </button>
+            <!-- Photo/File fallback for devices/browsers blocking live video -->
+            <label class="btn btn-sm btn-outline-primary" style="cursor: pointer; margin: 0; min-height: 44px; display: flex; align-items: center; gap: 6px; justify-content: center; flex: 1;">
+                <i class="fa-solid fa-image"></i> फोटो काढून स्कॅन करा
+                <input type="file" id="dashboardQrFileInput" accept="image/*" capture="environment" style="display: none;" onchange="handleQrImageUpload(this)">
+            </label>
+        </div>
+
+        <div id="scannerErrorHelp" style="display: none; margin-top: 12px; background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; padding: 10px; font-size: 12px; color: #991b1b; text-align: left;">
+            <i class="fa-solid fa-circle-info"></i> <strong>कॅमेरा सुरू झाला नाही?</strong><br>
+            कृपया ब्राउझरमध्ये कॅमेरा परवानगी द्या (Allow Camera), किंवा वरील <strong>"फोटो काढून स्कॅन करा"</strong> बटनाने QR कोडचा फोटो काढा.
+        </div>
+
+        <!-- Footer Actions -->
+        <div style="display: flex; gap: 10px; margin-top: 16px;">
+            <button class="btn btn-outline" onclick="closeTodayLoginScannerModal()" style="flex: 1; min-height: 44px;">
+                <i class="fa-solid fa-xmark"></i> Close
+            </button>
+            <a href="/employees/attendance" class="btn btn-outline-primary" style="flex: 1; min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 6px;">
+                <i class="fa-solid fa-calendar-days"></i> Calendar
+            </a>
+        </div>
+    </div>
+</div>
+
+<script src="/js/app.js"></script>
+<script>
+    let html5DashboardScanner = null;
+    let loggedInEmployeeId = null;
+    let currentCameraIndex = 0;
+    let availableCameras = [];
+    let isProcessingScan = false;
+
+    document.addEventListener('DOMContentLoaded', () => {
+        checkTodayAttendanceStatus();
+    });
+
+    // Check Today's Attendance Status
+    async function checkTodayAttendanceStatus() {
+        try {
+            const resp = await fetch('/api/employees/attendance/today-status');
+            if (resp.ok) {
+                const data = await resp.json();
+                loggedInEmployeeId = data.employeeId;
+                updateAttendanceUi(data);
+                if (loggedInEmployeeId) {
+                    loadEmpSalaryBadge(loggedInEmployeeId);
+                }
+            }
+        } catch (e) {
+            console.error("Error checking attendance status:", e);
+        }
+    }
+
+    async function loadEmpSalaryBadge(empId) {
+        try {
+            const resp = await fetch(`/api/employees/${empId}/salary/history`);
+            if (!resp.ok) return;
+            const data = await resp.json();
+            const badgeEl = document.getElementById('tileSalaryPendingBadge');
+            if (badgeEl) {
+                if (data.pendingMonthsCount > 0) {
+                    badgeEl.innerHTML = `<span class="badge-attendance-pending" style="background: #fee2e2; color: #dc2626;"><i class="fa-solid fa-clock"></i> ${data.pendingMonthsCount} Month(s) Pending (${formatCurrency(data.totalPendingSalaryAmount)})</span>`;
+                } else {
+                    badgeEl.innerHTML = `<span class="badge-attendance-present"><i class="fa-solid fa-circle-check"></i> All Salaries Paid</span>`;
+                }
+            }
+        } catch (e) {
+            console.error(e);
+        }
+    }
+
+    async function openEmpSalaryHistoryModal() {
+        document.getElementById('empSalaryHistoryModal').classList.add('active');
+        const tbody = document.getElementById('empSalaryHistoryBody');
+        const strip = document.getElementById('empSalarySummaryStrip');
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align: center; padding: 20px;">Loading salary history...</td></tr>`;
+
+        try {
+            if (!loggedInEmployeeId) {
+                const cur = await fetch('/api/employees/current');
+                if (cur.ok) {
+                    const e = await cur.json();
+                    loggedInEmployeeId = e.id;
+                }
+            }
+            const resp = await fetch(`/api/employees/${loggedInEmployeeId}/salary/history`);
+            if (!resp.ok) return;
+            const data = await resp.json();
+            const records = data.records || [];
+
+            strip.innerHTML = `
+                <div style="background: #fef2f2; padding: 12px; border-radius: 8px; text-align: center; border: 1px solid #fecaca;">
+                    <div style="font-size: 11px; color: #991b1b;">Pending Months</div>
+                    <strong style="font-size: 16px; color: #dc2626;">${data.pendingMonthsCount} Month(s)</strong>
+                </div>
+                <div style="background: #fffbeb; padding: 12px; border-radius: 8px; text-align: center; border: 1px solid #fde68a;">
+                    <div style="font-size: 11px; color: #92400e;">Pending Amount</div>
+                    <strong style="font-size: 16px; color: #d97706;">${formatCurrency(data.totalPendingSalaryAmount)}</strong>
+                </div>
+                <div style="background: #ecfdf5; padding: 12px; border-radius: 8px; text-align: center; border: 1px solid #a7f3d0;">
+                    <div style="font-size: 11px; color: #065f46;">Paid Months</div>
+                    <strong style="font-size: 16px; color: #059669;">${data.paidMonthsCount} Month(s)</strong>
+                </div>
+            `;
+
+            if (records.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" style="text-align: center; padding: 20px;">No salary records found.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = records.map(r => {
+                const isPaid = r.status === 'Paid';
+                const badge = isPaid
+                    ? `<span class="badge-paid"><i class="fa-solid fa-check"></i> Paid (${r.paidDate || ''})</span>`
+                    : `<span class="badge-pending" style="color: #dc2626; background: #fee2e2;">Pending</span>`;
+                const slipBtn = isPaid
+                    ? `<a href="/api/employees/salary/${r.id}/pdf" target="_blank" class="btn btn-sm btn-outline-primary"><i class="fa-solid fa-file-pdf"></i> PDF</a>`
+                    : `<span style="font-size: 11.5px; color: var(--gray-400);">Unpaid</span>`;
+                return `
+                    <tr>
+                        <td><strong>${r.month}</strong></td>
+                        <td><span class="badge-instock">${r.presentDays}</span> / ${r.workingDays}</td>
+                        <td>${formatCurrency(r.totalSalary)}</td>
+                        <td style="color: #dc2626;">- ${formatCurrency(r.salaryCut)}</td>
+                        <td><strong>${formatCurrency(r.netSalary)}</strong></td>
+                        <td>${badge}</td>
+                        <td>${slipBtn}</td>
+                    </tr>
+                `;
+            }).join('');
+        } catch (e) {
+            console.error(e);
+        }
+    }
+
+    function closeEmpSalaryHistoryModal() {
+        document.getElementById('empSalaryHistoryModal').classList.remove('active');
+    }
+
+    function updateAttendanceUi(data) {
+        const reqBanner = document.getElementById('attendanceRequiredBanner');
+        const compBanner = document.getElementById('attendanceCompletedBanner');
+        const tileBadge = document.getElementById('tileAttendanceBadge');
+        const headerText = document.getElementById('headerTodayLoginText');
+        const timeStr = data.scanTime || 'Today';
+
+        if (data.attendedToday) {
+            if (reqBanner) reqBanner.style.display = 'none';
+            if (compBanner) compBanner.style.display = 'flex';
+            const checkInEl = document.getElementById('bannerCheckInTime');
+            if (checkInEl) checkInEl.textContent = timeStr;
+
+            if (tileBadge) tileBadge.innerHTML = `<span class="badge-attendance-present"><i class="fa-solid fa-circle-check"></i> Present (${timeStr})</span>`;
+            if (headerText) headerText.innerHTML = `<i class="fa-solid fa-check"></i> Present (${timeStr})`;
+        } else {
+            if (reqBanner) reqBanner.style.display = 'flex';
+            if (compBanner) compBanner.style.display = 'none';
+
+            if (tileBadge) tileBadge.innerHTML = `<span class="badge-attendance-pending"><i class="fa-solid fa-triangle-exclamation"></i> Required (Pending)</span>`;
+            if (headerText) headerText.innerHTML = `Today Login (हजेरी लावा)`;
+        }
+    }
+
+    // Open Today Login Scanner Modal
+    function openTodayLoginScannerModal() {
+        isProcessingScan = false;
+        document.getElementById('todayLoginModal').classList.add('active');
+        document.getElementById('scannerErrorHelp').style.display = 'none';
+        const statusEl = document.getElementById('scannerLiveStatus');
+        if (statusEl) {
+            statusEl.className = 'scanner-status';
+            statusEl.innerHTML = '<i class="fa-solid fa-circle-dot fa-fade text-teal"></i> <span>कॅमेरा सुरू करत आहे...</span>';
+        }
+
+        setTimeout(() => {
+            startDashboardCamera();
+        }, 200);
+    }
+
+    // Close Modal
+    async function closeTodayLoginScannerModal() {
+        await stopDashboardCamera();
+        document.getElementById('todayLoginModal').classList.remove('active');
+    }
+
+    // Start Camera Scanner
+    async function startDashboardCamera() {
+        const readerEl = document.getElementById('dashboard-qr-reader');
+        const statusEl = document.getElementById('scannerLiveStatus');
+        const switchBtn = document.getElementById('btnSwitchCamera');
+        const errorHelp = document.getElementById('scannerErrorHelp');
+
+        await stopDashboardCamera();
+
+        if (!isLiveCameraSupported()) {
+            if (statusEl) {
+                statusEl.className = 'scanner-status error';
+                statusEl.innerHTML = '<i class="fa-solid fa-lock"></i> <span>थेट कॅमेऱ्यासाठी HTTPS लिंक किंवा फोटो स्कॅन वापरा</span>';
+            }
+            if (errorHelp) errorHelp.style.display = 'block';
+            if (readerEl) {
+                readerEl.innerHTML = `
+                    <div style="padding: 22px 16px; text-align: center; color: #e2e8f0; width: 100%;">
+                        <i class="fa-solid fa-camera" style="font-size: 36px; color: #14b8a6; margin-bottom: 10px;"></i>
+                        <p style="font-size: 13px; margin: 0 0 14px 0; line-height: 1.5;">
+                            मोबाईल ब्राउझरमध्ये थेट Live Camera साठी <strong>HTTPS</strong> आवश्यक आहे.<br>
+                            खालीलपैकी एक पर्याय निवडा:
+                        </p>
+                        <div style="display: flex; flex-direction: column; gap: 10px;">
+                            <a href="${getHttpsSwitchUrl()}" class="btn btn-primary" style="width: 100%; min-height: 46px;">
+                                <i class="fa-solid fa-video"></i> Live Camera उघडा (HTTPS)
+                            </a>
+                            <label class="btn btn-success" style="cursor: pointer; width: 100%; min-height: 46px; margin: 0;">
+                                <i class="fa-solid fa-camera"></i> फोटो काढून QR स्कॅन करा
+                                <input type="file" accept="image/*" capture="environment" style="display: none;" onchange="handleQrImageUpload(this)">
+                            </label>
+                        </div>
+                    </div>
+                `;
+            }
+            return;
+        }
+
+        if (typeof Html5Qrcode === 'undefined') {
+            if (statusEl) {
+                statusEl.className = 'scanner-status error';
+                statusEl.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> <span>QR Library लोड झाली नाही</span>';
+            }
+            if (errorHelp) errorHelp.style.display = 'block';
+            return;
+        }
+
+        try {
+            if (readerEl) readerEl.innerHTML = '';
+            html5DashboardScanner = new Html5Qrcode("dashboard-qr-reader");
+
+            try {
+                availableCameras = await Html5Qrcode.getCameras();
+            } catch (e) {
+                availableCameras = [];
+            }
+
+            if (switchBtn) {
+                switchBtn.style.display = (availableCameras && availableCameras.length > 1) ? 'inline-flex' : 'none';
+            }
+
+            const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+            const config = {
+                fps: isMobile ? 12 : 15,
+                qrbox: (viewfinderWidth, viewfinderHeight) => {
+                    const edge = Math.min(viewfinderWidth, viewfinderHeight);
+                    const boxSize = Math.max(180, Math.min(280, Math.floor(edge * 0.74)));
+                    return { width: boxSize, height: boxSize };
+                },
+                aspectRatio: 1.0
+            };
+
+            const onScanSuccess = (decodedText) => {
+                if (isProcessingScan) return;
+                isProcessingScan = true;
+                playScanSuccessBeep();
+                handleDecodedToken(decodedText);
+            };
+
+            const onScanError = () => {};
+
+            if (availableCameras && availableCameras.length > 0) {
+                let targetId = availableCameras[currentCameraIndex % availableCameras.length].id;
+                if (currentCameraIndex === 0) {
+                    const backCam = availableCameras.find(c => /back|rear|environment/i.test(c.label));
+                    if (backCam) {
+                        targetId = backCam.id;
+                        currentCameraIndex = availableCameras.indexOf(backCam);
+                    }
+                }
+                await html5DashboardScanner.start(targetId, config, onScanSuccess, onScanError);
+            } else {
+                try {
+                    await html5DashboardScanner.start({ facingMode: { ideal: "environment" } }, config, onScanSuccess, onScanError);
+                } catch (err1) {
+                    await html5DashboardScanner.start({ facingMode: "user" }, config, onScanSuccess, onScanError);
+                }
+            }
+
+            if (statusEl) {
+                statusEl.className = 'scanner-status';
+                statusEl.innerHTML = '<span style="color: #10b981;"><i class="fa-solid fa-video fa-fade"></i> कॅमेरा सुरू आहे — स्टोअर QR स्कॅन करा</span>';
+            }
+            if (errorHelp) errorHelp.style.display = 'none';
+
+        } catch (err) {
+            console.warn("Camera start failed:", err);
+            await stopDashboardCamera();
+            if (statusEl) {
+                statusEl.className = 'scanner-status error';
+                statusEl.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> <span>कॅमेरा सुरू झाला नाही</span>';
+            }
+            if (errorHelp) errorHelp.style.display = 'block';
+            if (readerEl) {
+                readerEl.innerHTML = `
+                    <div style="padding: 24px 16px; text-align: center; color: #e2e8f0;">
+                        <i class="fa-solid fa-camera-slash" style="font-size: 32px; color: #f87171; margin-bottom: 8px;"></i>
+                        <p style="font-size: 13px; margin: 0 0 12px 0;">कॅमेरा उपलब्ध नाही किंवा परवानगी नाकारली गेली आहे.</p>
+                        <label class="btn btn-primary btn-sm" style="cursor: pointer;">
+                            <i class="fa-solid fa-camera"></i> QR फोटो काढून स्कॅन करा
+                            <input type="file" accept="image/*" capture="environment" style="display: none;" onchange="handleQrImageUpload(this)">
+                        </label>
+                    </div>
+                `;
+            }
+        }
+    }
+
+    // Switch Camera
+    async function switchDashboardCamera() {
+        if (!availableCameras || availableCameras.length < 2) return;
+        currentCameraIndex = (currentCameraIndex + 1) % availableCameras.length;
+        await startDashboardCamera();
+    }
+
+    // Stop Camera cleanly (awaits stop before clearing to avoid race conditions)
+    async function stopDashboardCamera() {
+        if (html5DashboardScanner) {
+            const scanner = html5DashboardScanner;
+            html5DashboardScanner = null;
+            try {
+                if (scanner.isScanning) {
+                    await scanner.stop();
+                }
+            } catch (e) {}
+            try {
+                await scanner.clear();
+            } catch (e) {}
+        }
+    }
+
+    // File / Photo upload fallback
+    async function handleQrImageUpload(input) {
+        if (!input.files || input.files.length === 0) return;
+        const file = input.files[0];
+        input.value = '';
+
+        const statusEl = document.getElementById('scannerLiveStatus');
+        if (statusEl) {
+            statusEl.className = 'scanner-status';
+            statusEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-teal"></i> <span>फोटो तपासत आहे (Scanning photo)...</span>';
+        }
+
+        try {
+            const decodedText = await scanQrFromImageFile(file);
+            playScanSuccessBeep();
+            handleDecodedToken(decodedText);
+        } catch (e) {
+            console.error("Scan file error:", e);
+            showToast("फोटोमध्ये QR कोड सापडला नाही. कृपया पुन्हा स्पष्ट फोटो काढा.", "danger");
+            if (statusEl) {
+                statusEl.className = 'scanner-status error';
+                statusEl.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> <span>QR सापडला नाही — स्पष्ट फोटो काढा</span>';
+            }
+        }
+    }
+
+    // Submit Attendance Token to Backend
+    async function handleDecodedToken(token) {
+        await stopDashboardCamera();
+
+        const statusEl = document.getElementById('scannerLiveStatus');
+        if (statusEl) {
+            statusEl.className = 'scanner-status';
+            statusEl.innerHTML = '<span style="color: #10b981; font-weight: 700;"><i class="fa-solid fa-spinner fa-spin"></i> हजेरी नोंदवली जात आहे...</span>';
+        }
+
+        let targetEmpId = loggedInEmployeeId;
+        if (!targetEmpId && token && token.includes('empId=')) {
+            const match = token.match(/empId=(\d+)/);
+            if (match) targetEmpId = match[1];
+        }
+
+        try {
+            const resp = await fetch('/api/employees/attendance/scan', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    employeeId: targetEmpId,
+                    qrToken: token
+                })
+            });
+
+            const result = await resp.json();
+            if (resp.ok) {
+                showToast(result.message || "हजेरी यशस्वीरित्या नोंदवली गेली! Status: PRESENT", "success");
+                closeTodayLoginScannerModal();
+                checkTodayAttendanceStatus();
+            } else {
+                showToast(result.message || "हा अधिकृत New Ekvira Medical QR कोड नाही!", "danger");
+                setTimeout(() => {
+                    isProcessingScan = false;
+                    startDashboardCamera();
+                }, 2000);
+            }
+        } catch (e) {
+            console.error("Scan submission error:", e);
+            showToast("हजेरी सेव्ह करताना सर्व्हर त्रुटी आली.", "danger");
+            setTimeout(() => {
+                isProcessingScan = false;
+                startDashboardCamera();
+            }, 2000);
+        }
+    }
+</script>
+
+</body>
+</html>

@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Medicine Search - New Ekvira Medical Stores</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+<body>
+
+<div class="app-container">
+    <div th:replace="~{fragments/navigation :: sidebar('search')}"></div>
+
+    <div class="main-wrapper">
+        <div th:replace="~{fragments/navigation :: topbar('Medicine Search')}"></div>
+
+        <div class="content-area">
+            <div class="card" style="margin-bottom: 24px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
+                    <div>
+                        <h2 style="font-size: 20px; color: var(--primary-dark);">Search Store Medicines</h2>
+                        <p style="font-size: 13px; color: var(--gray-500);">Instant search by medicine name with batch, expiry, quantity, and price</p>
+                    </div>
+
+                    <!-- Instant Search Bar (Slide 10) -->
+                    <div class="search-bar-wrap">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                        <input type="text" id="medicineSearchInput" class="form-control" placeholder="Search medicine (e.g. Para, Dolo, Cetirizine)..." autofocus>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Medicine Results Table -->
+            <div class="card">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                    <div style="display: flex; align-items: center; gap: 12px;">
+                        <h3 style="font-size: 16px;">Medicine Inventory</h3>
+                        <span class="badge-low-stock" id="lowStockBadge" style="display: none;">Low stock alert highlighted in red</span>
+                    </div>
+                    <a href="/stock/add" class="btn btn-sm btn-primary"><i class="fa-solid fa-plus"></i> Add Stock</a>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="custom-table" id="medicineTable">
+                        <thead>
+                            <tr>
+                                <th>Medicine</th>
+                                <th>Batch</th>
+                                <th>Expiry</th>
+                                <th>Qty</th>
+                                <th>Price</th>
+                                <th>Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="medicineTableBody">
+                            <tr>
+                                <td colspan="7" style="text-align: center; color: var(--gray-500); padding: 20px;">Loading medicines...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="/js/app.js"></script>
+<script>
+    const searchInput = document.getElementById('medicineSearchInput');
+    const tableBody = document.getElementById('medicineTableBody');
+    const lowStockBadge = document.getElementById('lowStockBadge');
+
+    // Check query params if filter=low
+    const urlParams = new URLSearchParams(window.location.search);
+    const filterParam = urlParams.get('filter');
+
+    document.addEventListener('DOMContentLoaded', () => {
+        fetchMedicines(filterParam === 'low' ? 'low_filter' : '');
+    });
+
+    searchInput.addEventListener('input', (e) => {
+        fetchMedicines(e.target.value.trim());
+    });
+
+    async function fetchMedicines(query = '') {
+        try {
+            let url = '/api/stock';
+            if (query === 'low_filter') {
+                url = '/api/stock/low';
+                lowStockBadge.style.display = 'inline-flex';
+            } else if (query) {
+                url = `/api/stock?search=${encodeURIComponent(query)}`;
+            }
+
+            const resp = await fetch(url);
+            const list = await resp.json();
+
+            if (!list || list.length === 0) {
+                tableBody.innerHTML = `<tr><td colspan="7" style="text-align: center; color: var(--gray-500); padding: 24px;">No medicines matching "${query}" found.</td></tr>`;
+                return;
+            }
+
+            let hasLowStock = false;
+
+            tableBody.innerHTML = list.map(item => {
+                const isLow = item.quantity <= 3;
+                if (isLow) hasLowStock = true;
+
+                const rowClass = isLow ? 'table-row-danger' : '';
+                const qtyBadge = isLow
+                    ? `<span class="badge-low-stock"><i class="fa-solid fa-triangle-exclamation"></i> ${item.quantity} (≤ 3 Low Stock)</span>`
+                    : `<span class="badge-instock">${item.quantity}</span>`;
+
+                return `
+                    <tr class="${rowClass}">
+                        <td><strong>${item.medicineName}</strong></td>
+                        <td><code>${item.batchNumber}</code></td>
+                        <td>${item.expiryDate}</td>
+                        <td>${qtyBadge}</td>
+                        <td><strong>${formatCurrency(item.price)}</strong></td>
+                        <td>${isLow ? '<span class="text-danger" style="font-size: 12px; font-weight: 700;">Auto Shortlisted</span>' : '<span class="text-success" style="font-size: 12px; font-weight: 600;">In Stock</span>'}</td>
+                        <td>
+                            <a href="/billing?med=${encodeURIComponent(item.medicineName)}" class="btn btn-sm btn-outline-primary" title="Sell in billing">
+                                <i class="fa-solid fa-cart-plus"></i> Bill
+                            </a>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            if (hasLowStock && query !== 'low_filter') {
+                lowStockBadge.style.display = 'inline-flex';
+            }
+        } catch (e) {
+            console.error('Error fetching medicines:', e);
+            tableBody.innerHTML = `<tr><td colspan="7" style="text-align: center; color: #ef4444; padding: 20px;">Could not load medicines from database.</td></tr>`;
+        }
+    }
+</script>
+
+</body>
+</html>

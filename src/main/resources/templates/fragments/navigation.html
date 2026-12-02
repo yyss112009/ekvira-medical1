@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head></head>
+<body>
+
+<!-- Sidebar Fragment -->
+<th:block th:fragment="sidebar(activeMenu)">
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="closeMobileSidebar()"></div>
+<div class="sidebar" id="appSidebar">
+    <div class="sidebar-header">
+        <div class="brand-icon">✚</div>
+        <div class="brand-text">
+            <h2>EKVIRA</h2>
+            <span>Medical Store</span>
+        </div>
+        <button class="sidebar-close-btn" id="sidebarCloseBtn" onclick="closeMobileSidebar()" aria-label="Close Sidebar">&times;</button>
+    </div>
+
+    <div class="sidebar-nav">
+        <!-- Admin Dashboard -->
+        <a th:if="${#strings.contains(role, 'ADMIN')}" href="/admin/dashboard" class="nav-link" th:classappend="${activeMenu == 'dashboard'} ? 'active'">
+            <i class="fa-solid fa-chart-pie"></i>
+            <span>Dashboard</span>
+        </a>
+
+        <!-- Employee Dashboard -->
+        <a th:if="${#strings.contains(role, 'EMPLOYEE')}" href="/employee/dashboard" class="nav-link" th:classappend="${activeMenu == 'emp-dashboard'} ? 'active'">
+            <i class="fa-solid fa-house"></i>
+            <span>Dashboard</span>
+        </a>
+
+        <!-- Medicine Search (Slide 10) -->
+        <a href="/medicines/search" class="nav-link" th:classappend="${activeMenu == 'search'} ? 'active'">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <span>Medicine Search</span>
+        </a>
+
+        <!-- Stock Add (Slide 11) -->
+        <a href="/stock/add" class="nav-link" th:classappend="${activeMenu == 'stock-add'} ? 'active'">
+            <i class="fa-solid fa-boxes-stacked"></i>
+            <span>Stock Add</span>
+        </a>
+
+        <!-- Agency Billing (Slide 12 & 13) - Admin only -->
+        <a th:if="${#strings.contains(role, 'ADMIN')}" href="/agency" class="nav-link" th:classappend="${activeMenu == 'agency'} ? 'active'">
+            <i class="fa-solid fa-truck-field"></i>
+            <span>Agency Billing</span>
+        </a>
+
+        <!-- Employees (Slide 14, 15, 16, 17) - Admin only -->
+        <a th:if="${#strings.contains(role, 'ADMIN')}" href="/employees" class="nav-link" th:classappend="${activeMenu == 'employees'} ? 'active'">
+            <i class="fa-solid fa-users"></i>
+            <span>Employees</span>
+        </a>
+
+        <!-- Employee QR Attendance (Slide 15) -->
+        <a th:if="${#strings.contains(role, 'EMPLOYEE')}" href="/employees/attendance?scan=true" class="nav-link" th:classappend="${activeMenu == 'attendance'} ? 'active'">
+            <i class="fa-solid fa-qrcode"></i>
+            <span>Today Login (QR)</span>
+        </a>
+
+        <!-- Short List (Slide 18) -->
+        <a href="/shortlist" class="nav-link" th:classappend="${activeMenu == 'shortlist'} ? 'active'">
+            <i class="fa-solid fa-clipboard-list"></i>
+            <span>Short List</span>
+        </a>
+
+        <!-- Billing (Slide 19 & 20) -->
+        <a href="/billing" class="nav-link" th:classappend="${activeMenu == 'billing'} ? 'active'">
+            <i class="fa-solid fa-receipt"></i>
+            <span>Billing</span>
+        </a>
+
+        <!-- Borrowing Udhar (Slide 21) -->
+        <a href="/borrowing" class="nav-link" th:classappend="${activeMenu == 'borrowing'} ? 'active'">
+            <i class="fa-solid fa-book-bookmark"></i>
+            <span>Borrowing (Udhar)</span>
+        </a>
+
+        <!-- Profile (Slide 22) -->
+        <a href="/profile" class="nav-link" th:classappend="${activeMenu == 'profile'} ? 'active'">
+            <i class="fa-solid fa-id-card"></i>
+            <span>My Profile</span>
+        </a>
+    </div>
+
+    <div class="sidebar-footer">
+        <div class="user-mini">
+            <img th:src="${profilePhoto != null ? profilePhoto : '/images/default-avatar.svg'}" onerror="this.src='/images/default-avatar.svg'" alt="Profile DP">
+            <div class="user-mini-info">
+                <h4 th:text="${fullName != null ? fullName : username}">Admin</h4>
+                <span th:text="${role != null ? role : 'ADMIN'}">ADMIN</span>
+            </div>
+        </div>
+        <a href="/logout" title="Logout" style="color: var(--gray-500); font-size: 16px;">
+            <i class="fa-solid fa-arrow-right-from-bracket"></i>
+        </a>
+    </div>
+</div>
+</th:block>
+
+<!-- Topbar Fragment -->
+<div th:fragment="topbar(pageTitle)" class="topbar">
+    <div class="topbar-left">
+        <button class="mobile-nav-toggle" id="mobileNavToggle" onclick="toggleMobileSidebar()" aria-label="Toggle Navigation">
+            <i class="fa-solid fa-bars"></i>
+        </button>
+        <h1 class="topbar-title" th:text="${pageTitle}">Dashboard</h1>
+    </div>
+
+    <div class="topbar-right">
+        <div class="btn-store-badge">
+            <i class="fa-solid fa-prescription"></i>
+            <span>New Ekvira Medical • Chopda</span>
+        </div>
+        <a href="/profile" class="user-profile-btn" style="display: flex; align-items: center; gap: 8px; text-decoration: none;">
+            <img th:src="${profilePhoto != null ? profilePhoto : '/images/default-avatar.svg'}" onerror="this.src='/images/default-avatar.svg'" style="width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--primary-border); object-fit: cover;">
+            <span style="font-size: 13px; font-weight: 600; color: var(--gray-800);" th:text="${fullName != null ? fullName : 'User'}">Admin</span>
+        </a>
+    </div>
+</div>
+
+</body>
+</html>

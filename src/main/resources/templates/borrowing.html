@@ -1,0 +1,513 @@
+﻿<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Borrowing (Udhar) - New Ekvira Medical Stores</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+<body>
+
+<div class="app-container">
+    <div th:replace="~{fragments/navigation :: sidebar('borrowing')}"></div>
+
+    <div class="main-wrapper">
+        <div th:replace="~{fragments/navigation :: topbar('Borrowing (Udhar)')}"></div>
+
+        <div class="content-area">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; margin-bottom: 24px;">
+                <div>
+                    <h2 style="font-size: 22px; color: var(--primary-dark);">Customer Borrowing (Udhar) Records</h2>
+                    <p style="font-size: 13px; color: var(--gray-500);">Keep transparent track of local credit/borrowing accounts without lost paper notes</p>
+                </div>
+
+                <!-- "+ New" Button (Slide 21) -->
+                <button class="btn btn-primary" onclick="openModal('addBorrowingModal')">
+                    <i class="fa-solid fa-plus"></i> + New Record
+                </button>
+            </div>
+
+            <!-- Total Outstanding Udhar Card -->
+            <div class="stat-card" style="border-left: 5px solid var(--danger); max-width: 320px; margin-bottom: 24px;">
+                <div class="stat-info">
+                    <h3 id="totalUnpaidUdhar" style="color: var(--danger);">₹ 0.00</h3>
+                    <p>Total Outstanding Udhar (Unpaid)</p>
+                </div>
+                <div class="stat-icon red"><i class="fa-solid fa-hand-holding-dollar"></i></div>
+            </div>
+
+            <!-- Borrowings Table (Slide 21) -->
+            <div class="card">
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 16px;">
+                    <h3 style="font-size: 16px;"><i class="fa-solid fa-users text-teal"></i> All Borrowing (Udhar) Ledger</h3>
+                    <div class="search-bar-wrap" style="max-width: 280px;">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                        <input type="text" id="borrowingSearchInput" class="form-control" placeholder="Search customer name..." oninput="filterBorrowingsTable()">
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="custom-table">
+                        <thead>
+                            <tr>
+                                <th>Customer Name</th>
+                                <th>Total / Balance (₹)</th>
+                                <th>Credited (₹)</th>
+                                <th>Address</th>
+                                <th>Mobile</th>
+                                <th>Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="borrowingsTableBody">
+                            <tr>
+                                <td colspan="7" style="text-align: center; color: var(--gray-500); padding: 20px;">Loading borrowing records...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Add Borrowing (Slide 21) -->
+<div class="modal-overlay" id="addBorrowingModal">
+    <div class="modal-content" style="max-width: 580px;">
+        <div class="modal-header">
+            <h3><i class="fa-solid fa-book-bookmark text-teal"></i> New Customer Borrowing (Udhar)</h3>
+            <button class="modal-close" onclick="closeModal('addBorrowingModal')">&times;</button>
+        </div>
+
+        <form id="borrowingForm" onsubmit="event.preventDefault(); submitBorrowing();">
+            <div class="form-group">
+                <label class="form-label" for="bCustName">Customer Name *</label>
+                <input type="text" id="bCustName" class="form-control" list="existingCustomersList" placeholder="e.g. Customer A / Bapu Patil" oninput="checkCustomerPastHistory(this.value)" required autofocus>
+                <datalist id="existingCustomersList"></datalist>
+            </div>
+
+            <!-- Auto-displayed Past Borrowing History when existing customer returns -->
+            <div id="pastHistoryBox" style="display: none; background: #fffbeb; border: 1.5px solid #fcd34d; border-radius: var(--radius-sm); padding: 12px 14px; margin-bottom: 16px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                    <strong style="font-size: 13px; color: #92400e;">
+                        <i class="fa-solid fa-clock-rotate-left"></i> मागील उधारीचा इतिहास (Previous History)
+                    </strong>
+                    <span id="pastHistoryPendingBadge" class="badge-pending" style="background: #fee2e2; color: #dc2626; font-weight: 700;">Pending: ₹ 0.00</span>
+                </div>
+                <div id="pastHistoryRows" style="max-height: 120px; overflow-y: auto; font-size: 12px; color: #78350f;"></div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="bAmount">New Borrowing Amount (₹) *</label>
+                <input type="number" step="0.01" id="bAmount" class="form-control" placeholder="450.00" min="1" required>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="bAddress">Address *</label>
+                <textarea id="bAddress" class="form-control" rows="2" placeholder="Chopda / Station Road" required></textarea>
+            </div>
+
+            <!-- Mobile number (not required) -->
+            <div class="form-group">
+                <label class="form-label" for="bMobile">Mobile Number <span style="font-weight: 400; color: var(--gray-500);">(not required)</span></label>
+                <input type="tel" id="bMobile" class="form-control" placeholder="Optional (e.g. 9890112233)">
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width: 100%; padding: 12px; margin-top: 10px;">
+                <i class="fa-solid fa-save"></i> SAVE
+            </button>
+        </form>
+    </div>
+</div>
+
+<!-- Modal: Credit Payment Form (Point 5) -->
+<div class="modal-overlay" id="creditBorrowingModal">
+    <div class="modal-content" style="max-width: 520px;">
+        <div class="modal-header">
+            <h3><i class="fa-solid fa-money-bill-transfer text-teal"></i> Credit Borrowing Amount (उधार जमा करा)</h3>
+            <button class="modal-close" onclick="closeModal('creditBorrowingModal')">&times;</button>
+        </div>
+
+        <form id="creditForm" onsubmit="event.preventDefault(); submitCreditAmount();">
+            <input type="hidden" id="creditRecordId">
+
+            <!-- Auto-populated Customer Details -->
+            <div style="background: var(--gray-50); border: 1.5px solid var(--gray-200); border-radius: var(--radius-sm); padding: 14px; margin-bottom: 16px;">
+                <div style="font-size: 12px; font-weight: 700; color: var(--primary-dark); margin-bottom: 8px; text-transform: uppercase;">
+                    Customer Details (Auto-Loaded)
+                </div>
+                <div class="form-row">
+                    <div class="form-group" style="margin-bottom: 8px;">
+                        <label class="form-label">Customer Name</label>
+                        <input type="text" id="creditCustName" class="form-control" readonly>
+                    </div>
+                    <div class="form-group" style="margin-bottom: 8px;">
+                        <label class="form-label">Mobile Number</label>
+                        <input type="text" id="creditCustMobile" class="form-control" readonly>
+                    </div>
+                </div>
+                <div class="form-group" style="margin-bottom: 8px;">
+                    <label class="form-label">Address</label>
+                    <input type="text" id="creditCustAddress" class="form-control" readonly>
+                </div>
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label class="form-label" style="color: #dc2626;">Total Borrowing Amount (₹)</label>
+                    <input type="text" id="creditTotalBorrowing" class="form-control" style="font-weight: 800; color: #dc2626; font-size: 17px; background: #fef2f2;" readonly>
+                </div>
+            </div>
+
+            <!-- Enter Credit Amount -->
+            <div class="form-group">
+                <label class="form-label" for="creditEnterAmount">Enter Credit Amount (₹) *</label>
+                <input type="number" step="0.01" id="creditEnterAmount" class="form-control" placeholder="Enter amount paid/credited by customer" min="1" oninput="updateRemainingBorrowingPreview()" required autofocus>
+            </div>
+
+            <!-- Remaining Balance Live Preview -->
+            <div style="background: var(--primary-soft); border: 1.5px solid var(--primary-border); border-radius: var(--radius-sm); padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                <span style="font-size: 13px; color: var(--gray-700); font-weight: 600;">Remaining Borrowing After Credit:</span>
+                <strong id="creditRemainingPreview" style="font-size: 18px; color: var(--primary-dark);">₹ 0.00</strong>
+            </div>
+
+            <button type="submit" class="btn btn-success" style="width: 100%; padding: 12px; font-weight: 700;">
+                <i class="fa-solid fa-check-circle"></i> Deduct &amp; Credit Amount
+            </button>
+        </form>
+    </div>
+</div>
+
+<!-- Modal: Customer Full Borrowing History -->
+<div class="modal-overlay" id="customerHistoryModal">
+    <div class="modal-content" style="max-width: 640px;">
+        <div class="modal-header">
+            <h3><i class="fa-solid fa-clock-rotate-left text-teal"></i> <span id="historyModalCustTitle">Customer History</span></h3>
+            <button class="modal-close" onclick="closeModal('customerHistoryModal')">&times;</button>
+        </div>
+        <div id="historyModalSummary" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px;"></div>
+        <div class="table-responsive">
+            <table class="custom-table">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Original (₹)</th>
+                        <th>Credited (₹)</th>
+                        <th>Balance (₹)</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody id="historyModalTableBody"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script src="/js/app.js"></script>
+<script>
+    let allBorrowingsList = [];
+    let currentCreditMax = 0;
+
+    document.addEventListener('DOMContentLoaded', () => {
+        loadBorrowings();
+    });
+
+    async function loadBorrowings() {
+        try {
+            const resp = await fetch('/api/borrowing');
+            const data = await resp.json();
+            allBorrowingsList = data.borrowings || [];
+            const totalUnpaid = data.totalUnpaid;
+
+            document.getElementById('totalUnpaidUdhar').textContent = formatCurrency(totalUnpaid);
+
+            // Populate customer suggestions datalist
+            const uniqueNames = [...new Set(allBorrowingsList.map(b => b.customerName))];
+            const dl = document.getElementById('existingCustomersList');
+            if (dl) {
+                dl.innerHTML = uniqueNames.map(n => `<option value="${n}">`).join('');
+            }
+
+            renderBorrowingsTable(allBorrowingsList);
+        } catch (e) {
+            console.error(e);
+        }
+    }
+
+    function filterBorrowingsTable() {
+        const q = (document.getElementById('borrowingSearchInput')?.value || '').toLowerCase().trim();
+        if (!q) {
+            renderBorrowingsTable(allBorrowingsList);
+            return;
+        }
+        const filtered = allBorrowingsList.filter(b =>
+            (b.customerName || '').toLowerCase().includes(q) ||
+            (b.mobileNumber || '').toLowerCase().includes(q) ||
+            (b.address || '').toLowerCase().includes(q)
+        );
+        renderBorrowingsTable(filtered);
+    }
+
+    function renderBorrowingsTable(list) {
+        const tbody = document.getElementById('borrowingsTableBody');
+        if (!list || list.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="7" style="text-align: center; color: var(--gray-500); padding: 24px;">No borrowing records registered.</td></tr>`;
+            return;
+        }
+
+        tbody.innerHTML = list.map(b => {
+            const isPaid = b.status === 'Paid' || b.amount <= 0;
+            const origAmt = b.originalAmount != null ? b.originalAmount : b.amount;
+            const credAmt = b.creditedAmount != null ? b.creditedAmount : 0;
+
+            const statusBadge = isPaid
+                ? `<span class="badge-paid"><i class="fa-solid fa-check"></i> Settled / Paid</span>`
+                : `<span class="badge-pending" style="color: #dc2626; background: #fee2e2;">Unpaid</span>`;
+
+            const actions = !isPaid
+                ? `<div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                        <button class="btn btn-sm btn-primary" onclick="openCreditModal(${b.id})" title="Enter credit payment to cut from borrowing">
+                            <i class="fa-solid fa-money-bill-transfer"></i> Credit
+                        </button>
+                        <button class="btn btn-sm btn-success" onclick="markBorrowingPaid(${b.id})">
+                            <i class="fa-solid fa-check"></i> Paid
+                        </button>
+                        <button class="btn btn-sm btn-outline" onclick="viewCustomerHistory('${(b.customerName || '').replace(/'/g, "\\'")}')">
+                            <i class="fa-solid fa-history"></i> History
+                        </button>
+                   </div>`
+                : `<div style="display: flex; gap: 6px; align-items: center;">
+                        <span style="font-size: 12px; color: var(--gray-500);"><i class="fa-solid fa-circle-check"></i> Settled</span>
+                        <button class="btn btn-sm btn-outline" onclick="viewCustomerHistory('${(b.customerName || '').replace(/'/g, "\\'")}')">
+                            <i class="fa-solid fa-history"></i> History
+                        </button>
+                   </div>`;
+
+            return `
+                <tr>
+                    <td>
+                        <strong style="cursor: pointer; color: var(--primary-dark);" onclick="viewCustomerHistory('${(b.customerName || '').replace(/'/g, "\\'")}')">${b.customerName}</strong>
+                        <div style="font-size: 11px; color: var(--gray-500);">Orig: ${formatCurrency(origAmt)}</div>
+                    </td>
+                    <td><strong style="color: ${isPaid ? 'var(--gray-700)' : '#dc2626'}; font-size: 14.5px;">${formatCurrency(b.amount)}</strong></td>
+                    <td style="color: #059669; font-weight: 600;">${formatCurrency(credAmt)}</td>
+                    <td>${b.address}</td>
+                    <td>${b.mobileNumber || '<span class="text-muted">--</span>'}</td>
+                    <td>${statusBadge}</td>
+                    <td>${actions}</td>
+                </tr>
+            `;
+        }).join('');
+    }
+
+    let historyDebounceTimer = null;
+    function checkCustomerPastHistory(name) {
+        clearTimeout(historyDebounceTimer);
+        const box = document.getElementById('pastHistoryBox');
+        if (!name || name.trim().length < 2) {
+            box.style.display = 'none';
+            return;
+        }
+
+        historyDebounceTimer = setTimeout(async () => {
+            try {
+                const resp = await fetch(`/api/borrowing/customer-history?name=${encodeURIComponent(name.trim())}`);
+                if (!resp.ok) return;
+                const data = await resp.json();
+
+                if (!data.history || data.history.length === 0) {
+                    box.style.display = 'none';
+                    return;
+                }
+
+                // Auto-fill address & mobile if empty
+                if (data.latestAddress && !document.getElementById('bAddress').value.trim()) {
+                    document.getElementById('bAddress').value = data.latestAddress;
+                }
+                if (data.latestMobile && !document.getElementById('bMobile').value.trim()) {
+                    document.getElementById('bMobile').value = data.latestMobile;
+                }
+
+                document.getElementById('pastHistoryPendingBadge').textContent = `Total Pending: ${formatCurrency(data.totalPending)}`;
+                document.getElementById('pastHistoryRows').innerHTML = data.history.map(h => {
+                    const dt = h.createdAt ? new Date(h.createdAt).toLocaleDateString('en-IN') : '--';
+                    return `<div style="display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px dashed #fde68a;">
+                        <span>${dt} — Orig: ${formatCurrency(h.originalAmount != null ? h.originalAmount : h.amount)} | Credited: ${formatCurrency(h.creditedAmount || 0)}</span>
+                        <strong>Bal: ${formatCurrency(h.amount)} (${h.status})</strong>
+                    </div>`;
+                }).join('');
+                box.style.display = 'block';
+            } catch (e) {
+                console.error(e);
+            }
+        }, 250);
+    }
+
+    async function openCreditModal(recordId) {
+        const rec = allBorrowingsList.find(b => b.id === recordId);
+        if (!rec) return;
+
+        // Calculate total pending borrowing for this customer
+        let totalPendingForCustomer = 0;
+        try {
+            const resp = await fetch(`/api/borrowing/customer-history?name=${encodeURIComponent(rec.customerName)}`);
+            if (resp.ok) {
+                const hData = await resp.json();
+                totalPendingForCustomer = hData.totalPending || rec.amount;
+            } else {
+                totalPendingForCustomer = rec.amount;
+            }
+        } catch (e) {
+            totalPendingForCustomer = rec.amount;
+        }
+
+        currentCreditMax = totalPendingForCustomer;
+        document.getElementById('creditRecordId').value = rec.id;
+        document.getElementById('creditCustName').value = rec.customerName;
+        document.getElementById('creditCustMobile').value = rec.mobileNumber || 'N/A';
+        document.getElementById('creditCustAddress').value = rec.address || 'Chopda';
+        document.getElementById('creditTotalBorrowing').value = formatCurrency(totalPendingForCustomer);
+
+        const amtInput = document.getElementById('creditEnterAmount');
+        amtInput.value = '';
+        amtInput.max = totalPendingForCustomer;
+        document.getElementById('creditRemainingPreview').textContent = formatCurrency(totalPendingForCustomer);
+
+        openModal('creditBorrowingModal');
+        setTimeout(() => amtInput.focus(), 100);
+    }
+
+    function updateRemainingBorrowingPreview() {
+        const entered = parseFloat(document.getElementById('creditEnterAmount').value) || 0;
+        const remaining = Math.max(0, currentCreditMax - entered);
+        document.getElementById('creditRemainingPreview').textContent = formatCurrency(remaining);
+    }
+
+    async function submitCreditAmount() {
+        const id = document.getElementById('creditRecordId').value;
+        const creditAmount = parseFloat(document.getElementById('creditEnterAmount').value);
+
+        if (isNaN(creditAmount) || creditAmount <= 0) {
+            showToast('Please enter a valid credit amount.', 'danger');
+            return;
+        }
+        if (creditAmount > currentCreditMax + 0.01) {
+            showToast(`Credit amount cannot exceed total borrowing (${formatCurrency(currentCreditMax)}).`, 'danger');
+            return;
+        }
+
+        try {
+            const resp = await fetch(`/api/borrowing/${id}/credit`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ creditAmount })
+            });
+            const result = await resp.json();
+            if (resp.ok) {
+                showToast(result.message || 'Credit amount deducted!', 'success');
+                closeModal('creditBorrowingModal');
+                loadBorrowings();
+            } else {
+                showToast(result.message || 'Could not apply credit.', 'danger');
+            }
+        } catch (e) {
+            console.error(e);
+            showToast('Server error processing credit.', 'danger');
+        }
+    }
+
+    async function viewCustomerHistory(customerName) {
+        try {
+            const resp = await fetch(`/api/borrowing/customer-history?name=${encodeURIComponent(customerName)}`);
+            if (!resp.ok) return;
+            const data = await resp.json();
+
+            document.getElementById('historyModalCustTitle').textContent = `${data.customerName} — Borrowing History`;
+            document.getElementById('historyModalSummary').innerHTML = `
+                <div style="background: #eff6ff; padding: 10px; border-radius: 8px; text-align: center;">
+                    <div style="font-size: 11px; color: #1e40af;">Total Taken</div>
+                    <strong style="color: #1d4ed8;">${formatCurrency(data.totalOriginal)}</strong>
+                </div>
+                <div style="background: #ecfdf5; padding: 10px; border-radius: 8px; text-align: center;">
+                    <div style="font-size: 11px; color: #065f46;">Total Credited</div>
+                    <strong style="color: #059669;">${formatCurrency(data.totalCredited)}</strong>
+                </div>
+                <div style="background: #fef2f2; padding: 10px; border-radius: 8px; text-align: center;">
+                    <div style="font-size: 11px; color: #991b1b;">Current Pending</div>
+                    <strong style="color: #dc2626;">${formatCurrency(data.totalPending)}</strong>
+                </div>
+            `;
+
+            const tbody = document.getElementById('historyModalTableBody');
+            tbody.innerHTML = (data.history || []).map(h => {
+                const dt = h.createdAt ? new Date(h.createdAt).toLocaleDateString('en-IN') : '--';
+                const isPaid = h.status === 'Paid';
+                return `
+                    <tr>
+                        <td>${dt}</td>
+                        <td>${formatCurrency(h.originalAmount != null ? h.originalAmount : h.amount)}</td>
+                        <td style="color: #059669; font-weight: 600;">${formatCurrency(h.creditedAmount || 0)}</td>
+                        <td style="color: ${isPaid ? 'var(--gray-700)' : '#dc2626'}; font-weight: 700;">${formatCurrency(h.amount)}</td>
+                        <td>${isPaid ? '<span class="badge-paid">Paid</span>' : '<span class="badge-pending">Unpaid</span>'}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            openModal('customerHistoryModal');
+        } catch (e) {
+            console.error(e);
+        }
+    }
+
+    async function submitBorrowing() {
+        const payload = {
+            customerName: document.getElementById('bCustName').value.trim(),
+            amount: parseFloat(document.getElementById('bAmount').value),
+            address: document.getElementById('bAddress').value.trim(),
+            mobileNumber: document.getElementById('bMobile').value.trim()
+        };
+
+        try {
+            const resp = await fetch('/api/borrowing/add', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            if (resp.ok) {
+                showToast('Borrowing record saved!', 'success');
+                closeModal('addBorrowingModal');
+                document.getElementById('borrowingForm').reset();
+                document.getElementById('pastHistoryBox').style.display = 'none';
+                loadBorrowings();
+            } else {
+                showToast('Could not save borrowing record.', 'danger');
+            }
+        } catch (e) {
+            console.error(e);
+            showToast('Network error saving record.', 'danger');
+        }
+    }
+
+    async function markBorrowingPaid(id) {
+        if (!confirm('Mark this customer udhar as Settled / Paid?')) return;
+
+        try {
+            const resp = await fetch(`/api/borrowing/${id}/mark-paid`, { method: 'PUT' });
+            if (resp.ok) {
+                showToast('Udhar marked as Paid / Settled!', 'success');
+                loadBorrowings();
+            }
+        } catch (e) {
+            console.error(e);
+        }
+    }
+
+    function openModal(id) {
+        document.getElementById(id).classList.add('active');
+    }
+
+    function closeModal(id) {
+        document.getElementById(id).classList.remove('active');
+    }
+</script>
+
+</body>
+</html>

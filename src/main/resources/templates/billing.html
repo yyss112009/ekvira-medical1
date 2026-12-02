@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Customer Billing - New Ekvira Medical Stores</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        .bill-layout {
+            display: grid;
+            grid-template-columns: 1.1fr 1fr;
+            gap: 24px;
+            align-items: start;
+        }
+
+        @media (max-width: 900px) {
+            .bill-layout {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .autocomplete-results {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: #ffffff;
+            border: 1px solid var(--gray-300);
+            border-radius: var(--radius-sm);
+            max-height: 220px;
+            overflow-y: auto;
+            z-index: 50;
+            box-shadow: var(--shadow-lg);
+            display: none;
+        }
+
+        .autocomplete-item {
+            padding: 10px 14px;
+            cursor: pointer;
+            border-bottom: 1px solid var(--gray-100);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 13px;
+        }
+
+        .autocomplete-item:hover {
+            background-color: var(--primary-soft);
+            color: var(--primary-dark);
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <div th:replace="~{fragments/navigation :: sidebar('billing')}"></div>
+
+    <div class="main-wrapper">
+        <div th:replace="~{fragments/navigation :: topbar('Customer Billing')}"></div>
+
+        <div class="content-area">
+            <div class="bill-layout">
+                <!-- Bill Entry Form (Slide 19) -->
+                <div class="card">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 10px;">
+                        <div>
+                            <h2 style="font-size: 19px; color: var(--primary-dark);">New Customer Bill</h2>
+                            <p style="font-size: 12.5px; color: var(--gray-500);">Sell medicines from stock, auto-deduct inventory, and create tax invoices</p>
+                        </div>
+                        <div style="display: flex; gap: 8px;">
+                            <button th:if="${#strings.contains(role, 'ADMIN')}" type="button" class="btn btn-sm btn-outline-primary" onclick="openMonthlyArchiveModal()">
+                                <i class="fa-solid fa-file-invoice"></i> Monthly Billing PDF Archive
+                            </button>
+                            <span class="btn-store-badge"><i class="fa-solid fa-file-invoice"></i> Live Invoice</span>
+                        </div>
+                    </div>
+
+                    <!-- Customer & Doctor Details -->
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label" for="custName">Customer Name *</label>
+                            <input type="text" id="custName" class="form-control" placeholder="Walk-in Customer / Customer Name" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="custMobile">Customer Mobile (WhatsApp)</label>
+                            <input type="tel" id="custMobile" class="form-control" placeholder="10-digit mobile (e.g. 9876543210)">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="docName">Doctor Name</label>
+                            <input type="text" id="docName" class="form-control" placeholder="Dr. Name / Self">
+                        </div>
+                    </div>
+
+                    <!-- Medicine Search & Add Product Section -->
+                    <div style="background: var(--gray-50); border: 1.5px solid var(--gray-200); border-radius: var(--radius); padding: 18px; margin-bottom: 20px;">
+                        <h4 style="font-size: 14px; color: var(--gray-800); margin-bottom: 12px;">
+                            <i class="fa-solid fa-magnifying-glass text-teal"></i> Search Medicine from Stock
+                        </h4>
+
+                        <div class="form-group" style="position: relative;">
+                            <input type="text" id="medSearch" class="form-control" placeholder="Type medicine name (e.g. Paracetamol, Dolo, Cetirizine)..." autocomplete="off">
+                            <div class="autocomplete-results" id="autocompleteResults"></div>
+                        </div>
+
+                        <!-- Product selection details -->
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label">Batch</label>
+                                <input type="text" id="selBatch" class="form-control" placeholder="--" readonly>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Expiry</label>
+                                <input type="text" id="selExpiry" class="form-control" placeholder="--" readonly>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Price (₹)</label>
+                                <input type="number" step="0.01" id="selPrice" class="form-control" placeholder="0.00">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Quantity</label>
+                                <input type="number" id="selQty" class="form-control" value="1" min="1">
+                            </div>
+                        </div>
+
+                        <button type="button" class="btn btn-outline-primary" style="width: 100%;" onclick="addProductToBill()">
+                            <i class="fa-solid fa-plus-circle"></i> + Add Product to Bill
+                        </button>
+                    </div>
+
+                    <!-- Payment Mode -->
+                    <div class="form-group">
+                        <label class="form-label">Payment Mode</label>
+                        <select id="paymentMode" class="form-control">
+                            <option value="Cash" selected>Cash</option>
+                            <option value="Online / UPI">Online / UPI (GPay/PhonePe)</option>
+                            <option value="Card">Debit / Credit Card</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Bill Preview & Grand Total (Slide 19 & 20) -->
+                <div>
+                    <div class="card" style="margin-bottom: 20px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+                            <h3 style="font-size: 16px;"><i class="fa-solid fa-basket-shopping text-teal"></i> Items on Bill (<span id="itemsCount">0</span>)</h3>
+                            <button class="btn btn-sm btn-outline" onclick="clearBillItems()">Reset</button>
+                        </div>
+
+                        <div class="table-responsive" style="margin-bottom: 16px;">
+                            <table class="custom-table">
+                                <thead>
+                                    <tr>
+                                        <th>Medicine</th>
+                                        <th>Expiry</th>
+                                        <th>Qty</th>
+                                        <th>Price</th>
+                                        <th>Total</th>
+                                        <th></th>
+                                    </tr>
+                                </thead>
+                                <tbody id="billItemsTableBody">
+                                    <tr>
+                                        <td colspan="6" style="text-align: center; color: var(--gray-500); padding: 20px;">
+                                            No products added to bill yet. Search from stock and click <strong>+ Add Product</strong>.
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Grand Total Display -->
+                        <div style="background: var(--primary-soft); border-radius: var(--radius-sm); padding: 16px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border: 1.5px solid var(--primary-border);">
+                            <div>
+                                <span style="font-size: 13px; color: var(--gray-700); font-weight: 500;">TOTAL PAYABLE:</span>
+                                <div style="font-size: 11px; color: var(--gray-500);">Inclusive of all taxes & GST</div>
+                            </div>
+                            <div style="font-size: 26px; font-weight: 800; color: var(--primary-dark);" id="grandTotalText">
+                                ₹ 0.00
+                            </div>
+                        </div>
+
+                        <!-- Final Button (Slide 19) -->
+                        <button type="button" class="btn btn-primary btn-lg" style="width: 100%;" id="btnCreateBill" onclick="submitCreateBill()" disabled>
+                            <i class="fa-solid fa-receipt"></i> CREATE THE BILL
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Bill Generated Success + PDF & Share (Slide 20) -->
+<div class="modal-overlay" id="billSuccessModal">
+    <div class="modal-content" style="max-width: 540px; text-align: center;">
+        <div style="width: 64px; height: 64px; background: #ecfdf5; color: #10b981; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 32px; margin-bottom: 16px;">
+            <i class="fa-solid fa-check"></i>
+        </div>
+
+        <h3 style="font-size: 22px; color: var(--gray-900); margin-bottom: 6px;">Bill Created Successfully!</h3>
+        <p style="font-size: 13.5px; color: var(--gray-600); margin-bottom: 20px;">
+            Bill No: <strong id="modalBillNo" style="color: var(--primary-dark);">--</strong> | Total: <strong id="modalBillTotal" style="color: var(--success);">₹ 0.00</strong><br>
+            Customer amount has been added to Today's Total Revenue!
+        </p>
+
+        <!-- Actions: View PDF, Download PDF, WhatsApp (Slide 20) -->
+        <div style="display: flex; flex-direction: column; gap: 12px;">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                <a id="btnModalViewPdf" href="#" target="_blank" class="btn btn-outline-primary" style="padding: 12px; font-weight: 600;">
+                    <i class="fa-solid fa-eye"></i> View the PDF
+                </a>
+                <a id="btnModalDownloadPdf" href="#" target="_blank" class="btn btn-primary" style="padding: 12px; font-weight: 600;">
+                    <i class="fa-solid fa-download"></i> Download PDF
+                </a>
+            </div>
+
+            <!-- WhatsApp Share with Customer Mobile Option -->
+            <div style="background: var(--gray-50); border: 1.5px solid #a7f3d0; border-radius: var(--radius); padding: 14px; text-align: left;">
+                <label style="font-size: 12.5px; font-weight: 700; color: #065f46; display: flex; align-items: center; gap: 6px;">
+                    <i class="fa-brands fa-whatsapp" style="font-size: 16px; color: #10b981;"></i> WhatsApp Bill Share (ग्राहक मोबाईल नंबर):
+                </label>
+                <div style="display: flex; gap: 8px; margin-top: 8px;">
+                    <input type="tel" id="modalWhatsappMobile" class="form-control" placeholder="Enter customer mobile (e.g. 9876543210)">
+                    <button type="button" class="btn btn-success" style="white-space: nowrap; font-weight: 700;" onclick="shareBillOnWhatsapp()">
+                        <i class="fa-brands fa-whatsapp"></i> Share Bill
+                    </button>
+                </div>
+                <div style="font-size: 11px; color: var(--gray-500); margin-top: 5px;">
+                    हा बिल नंबर व डाऊनलोड PDF लिंक ग्राहकाच्या मोबाईलवर WhatsApp द्वारे थेट पाठवली जाईल.
+                </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                <a id="btnModalEmail" href="#" class="btn btn-outline">
+                    <i class="fa-solid fa-envelope"></i> Email Share
+                </a>
+                <button type="button" class="btn btn-outline" onclick="closeModalAndNewBill()">
+                    <i class="fa-solid fa-plus"></i> New Bill
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Monthly Billing History Archive (Admin Module) -->
+<div class="modal-overlay" id="monthlyArchiveModal">
+    <div class="modal-content" style="max-width: 680px;">
+        <div class="modal-header">
+            <h3><i class="fa-solid fa-calendar-days text-teal"></i> Monthly Customer Billing History Archive</h3>
+            <button class="modal-close" onclick="closeModal('monthlyArchiveModal')">&times;</button>
+        </div>
+
+        <p style="font-size: 13px; color: var(--gray-600); margin-bottom: 16px;">
+            दर महिन्याच्या 1 तारखेला मागील महिन्यातील सर्व बिलांची एकच consolidated PDF तयार होते. येथे सर्व महिन्यांचे रेकॉर्ड्स उपलब्ध आहेत:
+        </p>
+
+        <div class="table-responsive">
+            <table class="custom-table">
+                <thead>
+                    <tr>
+                        <th>Month & Year</th>
+                        <th>Total Bills</th>
+                        <th>Total Turnover (₹)</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="monthlyArchiveTableBody">
+                    <tr>
+                        <td colspan="4" style="text-align: center; color: var(--gray-500); padding: 18px;">Loading monthly archives...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script src="/js/app.js"></script>
+<script>
+    let stockItemsList = [];
+    let selectedStock = null;
+    let billProducts = [];
+    let currentCreatedBill = null;
+
+    document.addEventListener('DOMContentLoaded', async () => {
+        await loadAvailableStock();
+
+        // Fresh empty bill products list so new customer starts clean
+        billProducts = [];
+        renderBillItems();
+    });
+
+    async function loadAvailableStock() {
+        try {
+            const resp = await fetch('/api/stock');
+            stockItemsList = await resp.json();
+        } catch (e) {
+            console.error(e);
+        }
+    }
+
+    // Autocomplete live search
+    const medSearchInput = document.getElementById('medSearch');
+    const resultsContainer = document.getElementById('autocompleteResults');
+
+    medSearchInput.addEventListener('input', (e) => {
+        const query = e.target.value.toLowerCase().trim();
+        if (!query) {
+            resultsContainer.style.display = 'none';
+            return;
+        }
+
+        const filtered = stockItemsList.filter(s => s.medicineName.toLowerCase().includes(query));
+        if (filtered.length === 0) {
+            resultsContainer.innerHTML = '<div style="padding: 10px 14px; color: var(--gray-500); font-size: 13px;">No stock found matching query.</div>';
+            resultsContainer.style.display = 'block';
+            return;
+        }
+
+        resultsContainer.innerHTML = filtered.map(s => `
+            <div class="autocomplete-item" onclick="selectStockItem(${s.id})">
+                <div>
+                    <strong>${s.medicineName}</strong>
+                    <div style="font-size: 11px; color: var(--gray-500);">Batch: ${s.batchNumber} | Exp: ${s.expiryDate}</div>
+                </div>
+                <div style="text-align: right;">
+                    <strong>${formatCurrency(s.price)}</strong>
+                    <div style="font-size: 11px; color: ${s.quantity <= 10 ? 'var(--danger)' : 'var(--success)'}; font-weight: 600;">Qty: ${s.quantity}</div>
+                </div>
+            </div>
+        `).join('');
+        resultsContainer.style.display = 'block';
+    });
+
+    function selectStockItem(id) {
+        selectedStock = stockItemsList.find(s => s.id === id);
+        if (!selectedStock) return;
+
+        medSearchInput.value = selectedStock.medicineName;
+        document.getElementById('selBatch').value = selectedStock.batchNumber;
+        document.getElementById('selExpiry').value = selectedStock.expiryDate;
+        document.getElementById('selPrice').value = selectedStock.price;
+        document.getElementById('selQty').value = 1;
+        document.getElementById('selQty').max = selectedStock.quantity;
+        resultsContainer.style.display = 'none';
+    }
+
+    function addProductToBill() {
+        const name = medSearchInput.value.trim();
+        const batch = document.getElementById('selBatch').value || 'B-GEN';
+        const expiry = document.getElementById('selExpiry').value || '12/2027';
+        const price = parseFloat(document.getElementById('selPrice').value);
+        const qty = parseInt(document.getElementById('selQty').value);
+
+        if (!name || isNaN(price) || isNaN(qty) || qty <= 0) {
+            showToast('Please select a valid medicine and enter quantity/price!', 'danger');
+            return;
+        }
+
+        billProducts.push({
+            stockId: selectedStock ? selectedStock.id : null,
+            medicineName: name,
+            batchNumber: batch,
+            expiryDate: expiry,
+            quantity: qty,
+            unitPrice: price,
+            total: qty * price
+        });
+
+        renderBillItems();
+        showToast(`Added ${name} to bill.`, 'success');
+
+        // Reset medicine inputs
+        medSearchInput.value = '';
+        document.getElementById('selBatch').value = '';
+        document.getElementById('selExpiry').value = '';
+        document.getElementById('selPrice').value = '';
+        document.getElementById('selQty').value = 1;
+        selectedStock = null;
+    }
+
+    function renderBillItems() {
+        const tbody = document.getElementById('billItemsTableBody');
+        const itemsCount = document.getElementById('itemsCount');
+        const totalText = document.getElementById('grandTotalText');
+        const btnCreate = document.getElementById('btnCreateBill');
+
+        itemsCount.textContent = billProducts.length;
+
+        if (billProducts.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: var(--gray-500); padding: 20px;">No items on bill.</td></tr>`;
+            totalText.textContent = '₹ 0.00';
+            btnCreate.disabled = true;
+            return;
+        }
+
+        btnCreate.disabled = false;
+        let sum = 0;
+
+        tbody.innerHTML = billProducts.map((p, idx) => {
+            sum += p.total;
+            return `
+                <tr>
+                    <td>
+                        <strong>${p.medicineName}</strong>
+                        <div style="font-size: 11px; color: var(--gray-500);">${p.batchNumber}</div>
+                    </td>
+                    <td>${p.expiryDate}</td>
+                    <td><span class="badge-instock">${p.quantity}</span></td>
+                    <td>${formatCurrency(p.unitPrice)}</td>
+                    <td><strong>${formatCurrency(p.total)}</strong></td>
+                    <td>
+                        <button type="button" class="btn btn-sm btn-danger" onclick="removeBillItem(${idx})">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+            `;
+        }).join('');
+
+        totalText.textContent = formatCurrency(sum);
+    }
+
+    function removeBillItem(idx) {
+        billProducts.splice(idx, 1);
+        renderBillItems();
+    }
+
+    function clearBillItems() {
+        billProducts = [];
+        renderBillItems();
+    }
+
+    async function submitCreateBill() {
+        if (billProducts.length === 0) return;
+
+        const custMobileVal = document.getElementById('custMobile').value.trim();
+        const payload = {
+            customerName: document.getElementById('custName').value.trim() || 'Walk-in Customer',
+            customerMobile: custMobileVal,
+            doctorName: document.getElementById('docName').value.trim(),
+            paymentMode: document.getElementById('paymentMode').value,
+            items: billProducts.map(p => ({
+                stockId: p.stockId,
+                medicineName: p.medicineName,
+                batchNumber: p.batchNumber,
+                expiryDate: p.expiryDate,
+                quantity: p.quantity,
+                unitPrice: p.unitPrice
+            }))
+        };
+
+        try {
+            const resp = await fetch('/api/billing/create', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            const result = await resp.json();
+            if (resp.ok) {
+                const bill = result.bill;
+                currentCreatedBill = bill;
+
+                document.getElementById('modalBillNo').textContent = bill.billNumber;
+                document.getElementById('modalBillTotal').textContent = formatCurrency(bill.totalAmount);
+
+                const viewPdfUrl = `/api/billing/${bill.id}/pdf`;
+                const downloadPdfUrl = `/api/billing/${bill.id}/pdf?download=true`;
+
+                document.getElementById('btnModalViewPdf').href = viewPdfUrl;
+                document.getElementById('btnModalDownloadPdf').href = downloadPdfUrl;
+
+                document.getElementById('modalWhatsappMobile').value = bill.customerMobile || custMobileVal || '';
+
+                const emailBody = `Thank you for choosing New Ekvira Medical Chopda!\nBill No: ${bill.billNumber}\nTotal: ₹ ${bill.totalAmount.toFixed(2)}\nView PDF: ${window.location.origin}/api/billing/${bill.id}/pdf`;
+                document.getElementById('btnModalEmail').href = `mailto:?subject=Medical Invoice - ${bill.billNumber}&body=${encodeURIComponent(emailBody)}`;
+
+                document.getElementById('billSuccessModal').classList.add('active');
+            } else {
+                showToast(result.message || 'Error generating bill.', 'danger');
+            }
+        } catch (e) {
+            console.error(e);
+            showToast('Server error while creating bill.', 'danger');
+        }
+    }
+
+    function shareBillOnWhatsapp() {
+        if (!currentCreatedBill) return;
+        const mobile = document.getElementById('modalWhatsappMobile').value.trim().replace(/[^0-9]/g, '');
+        const pdfLink = `${window.location.origin}/api/billing/${currentCreatedBill.id}/pdf`;
+
+        const text = `*NEW EKVIRA MEDICAL CHOPDA*\nChinch chauwk, Nagalwadi Road, Chopda\nMobile: 7020778208\n\n` +
+            `Hello ${currentCreatedBill.customerName},\n` +
+            `Your Bill No: *${currentCreatedBill.billNumber}*\n` +
+            `Total Amount: *₹ ${currentCreatedBill.totalAmount.toFixed(2)}*\n` +
+            `Payment Mode: ${currentCreatedBill.paymentMode || 'Cash'}\n\n` +
+            `📄 *View / Download Your Bill PDF:*\n${pdfLink}\n\n` +
+            `Thank you for choosing New Ekvira Medical! Have a speedy recovery!`;
+
+        let waUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`;
+        if (mobile && mobile.length >= 10) {
+            const formatted = mobile.length === 10 ? '91' + mobile : mobile;
+            waUrl = `https://api.whatsapp.com/send?phone=${formatted}&text=${encodeURIComponent(text)}`;
+        }
+
+        window.open(waUrl, '_blank');
+    }
+
+    function closeModalAndNewBill() {
+        document.getElementById('billSuccessModal').classList.remove('active');
+        clearBillItems();
+        document.getElementById('custName').value = '';
+        document.getElementById('custMobile').value = '';
+        document.getElementById('docName').value = '';
+        currentCreatedBill = null;
+        loadAvailableStock(); // Refresh available inventory after sale
+    }
+
+    async function openMonthlyArchiveModal() {
+        document.getElementById('monthlyArchiveModal').classList.add('active');
+        const tbody = document.getElementById('monthlyArchiveTableBody');
+        tbody.innerHTML = `<tr><td colspan="4" style="text-align: center; color: var(--gray-500); padding: 18px;">Loading monthly archives...</td></tr>`;
+
+        try {
+            const resp = await fetch('/api/billing/monthly/archive');
+            if (!resp.ok) return;
+            const list = await resp.json();
+
+            if (!list || list.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="4" style="text-align: center; color: var(--gray-500); padding: 18px;">No monthly records found.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = list.map(m => `
+                <tr>
+                    <td><strong>${m.monthName}</strong></td>
+                    <td><span class="btn-store-badge">${m.billCount} Bills</span></td>
+                    <td><strong style="color: var(--success);">${formatCurrency(m.totalRevenue)}</strong></td>
+                    <td>
+                        <div style="display: flex; gap: 8px;">
+                            <a href="${m.pdfUrl}" target="_blank" class="btn btn-sm btn-outline-primary">
+                                <i class="fa-solid fa-eye"></i> View PDF
+                            </a>
+                            <a href="${m.pdfUrl}?download=true" target="_blank" class="btn btn-sm btn-primary">
+                                <i class="fa-solid fa-download"></i> Download
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+        } catch (e) {
+            console.error(e);
+            tbody.innerHTML = `<tr><td colspan="4" style="text-align: center; color: red; padding: 18px;">Error loading archives.</td></tr>`;
+        }
+    }
+
+    function closeModal(id) {
+        document.getElementById(id).classList.remove('active');
+    }
+</script>
+
+</body>
+</html>

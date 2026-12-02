@@ -1,0 +1,284 @@
+﻿<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Attendance Check-In - New Ekvira Medical</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        body {
+            background: linear-gradient(135deg, #f0fdfa 0%, #e6fffa 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+
+        .success-card {
+            background: #ffffff;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(13, 148, 136, 0.15);
+            max-width: 480px;
+            width: 100%;
+            padding: 32px 28px;
+            text-align: center;
+            border: 1px solid #ccfbf1;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .store-badge-header {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: #f0fdfa;
+            border: 1px solid #99f6e4;
+            color: #0f766e;
+            padding: 6px 14px;
+            border-radius: 30px;
+            font-size: 13px;
+            font-weight: 700;
+            margin-bottom: 20px;
+        }
+
+        .pulse-circle {
+            width: 80px;
+            height: 80px;
+            background: #10b981;
+            color: #ffffff;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 38px;
+            margin: 0 auto 20px auto;
+            box-shadow: 0 0 0 10px rgba(16, 185, 129, 0.2);
+            animation: pulseAnim 2s infinite;
+        }
+
+        .error-circle {
+            width: 80px;
+            height: 80px;
+            background: #ef4444;
+            color: #ffffff;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 38px;
+            margin: 0 auto 20px auto;
+            box-shadow: 0 0 0 10px rgba(239, 68, 68, 0.2);
+        }
+
+        @keyframes pulseAnim {
+            0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.4); }
+            70% { box-shadow: 0 0 0 18px rgba(16, 185, 129, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+        }
+
+        .emp-profile-box {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            padding: 16px;
+            margin: 20px 0;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            text-align: left;
+        }
+
+        .emp-profile-box img {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid #0d9488;
+        }
+
+        .details-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            text-align: left;
+            background: #f0fdfa;
+            border: 1px dashed #99f6e4;
+            border-radius: 12px;
+            padding: 14px 18px;
+            margin-bottom: 24px;
+            font-size: 13.5px;
+        }
+
+        .details-grid div strong {
+            display: block;
+            color: #0f766e;
+            font-size: 15px;
+            margin-top: 2px;
+        }
+
+        .status-pill-present {
+            display: inline-block;
+            background: #10b981;
+            color: #ffffff;
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-weight: 700;
+            font-size: 14px;
+            letter-spacing: 0.5px;
+        }
+
+        .emp-select-card {
+            background: #f8fafc;
+            border: 1.5px solid #e2e8f0;
+            border-radius: 14px;
+            padding: 14px;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            text-align: left;
+            transition: all 0.2s ease;
+        }
+        .emp-select-card:hover {
+            border-color: #0d9488;
+            background: #f0fdfa;
+            transform: translateY(-2px);
+        }
+    </style>
+</head>
+<body>
+
+<div class="success-card">
+    <!-- Store Header -->
+    <div class="store-badge-header">
+        <span style="color: #0d9488; font-size: 16px;">✚</span>
+        <span>NEW EKVIRA MEDICAL, CHOPDA</span>
+    </div>
+
+    <!-- 1. SELECTION MODE (Universal Store QR Scanned outside login) -->
+    <div th:if="${isSelectionMode}">
+        <div style="font-size: 32px; color: #0d9488; margin-bottom: 10px;">
+            <i class="fa-solid fa-qrcode"></i>
+        </div>
+        <h2 style="font-size: 20px; color: #0f766e; margin-bottom: 4px;">दैनिक कर्मचारी हजेरी</h2>
+        <p style="font-size: 13px; color: #64748b; margin-bottom: 20px;">
+            New Ekvira Medical Store QR स्कॅन झाला आहे. कृपया आपले नाव निवडून हजेरी लावा.
+        </p>
+
+        <div style="text-align: left; margin-bottom: 16px;">
+            <div th:each="emp : ${employees}" class="emp-select-card">
+                <div style="display: flex; align-items: center; gap: 12px;">
+                    <img th:src="${emp.photoPath != null ? emp.photoPath : '/images/default-avatar.svg'}"
+                         onerror="this.src='/images/default-avatar.svg'"
+                         style="width: 44px; height: 44px; border-radius: 50%; object-fit: cover; border: 2px solid #0d9488;" alt="Photo">
+                    <div>
+                        <strong style="color: #1e293b; font-size: 15px;" th:text="${emp.name}">Employee Name</strong>
+                        <div style="font-size: 11.5px; color: #0d9488; font-weight: 600;" th:text="'Staff ID: EMP-' + ${emp.id}">EMP-1</div>
+                    </div>
+                </div>
+
+                <form th:action="@{/attendance/scan-qr/mark}" method="post" style="margin: 0;">
+                    <input type="hidden" name="employeeId" th:value="${emp.id}" />
+                    <button type="submit" class="btn btn-primary" style="padding: 8px 14px; font-size: 12.5px; font-weight: 600;">
+                        <i class="fa-solid fa-check"></i> हजेरी लावा
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <div style="margin-top: 20px; font-size: 12px; color: #64748b;">
+            तारीख: <strong th:text="${todayDateFormatted}">Today</strong>
+        </div>
+    </div>
+
+    <!-- 2. SUCCESS CASE (Attendance Marked) -->
+    <div th:if="${!isSelectionMode and success}">
+        <div class="pulse-circle">
+            <i class="fa-solid fa-check"></i>
+        </div>
+
+        <h2 style="font-size: 22px; color: #0f766e; margin-bottom: 4px;">हजेरी नोंदवली आहे!</h2>
+        <p style="font-size: 13px; color: #64748b; margin-bottom: 16px;">
+            Today's Attendance Recorded Successfully via Medical Store QR
+        </p>
+
+        <!-- Status Pill -->
+        <div style="margin-bottom: 16px;">
+            <span class="status-pill-present">
+                <i class="fa-solid fa-circle-check"></i> STATUS: PRESENT (हजर)
+            </span>
+        </div>
+
+        <!-- Employee Info -->
+        <div class="emp-profile-box" th:if="${employee != null}">
+            <img th:src="${employee.photoPath != null ? employee.photoPath : '/images/default-avatar.svg'}"
+                 onerror="this.src='/images/default-avatar.svg'" alt="Employee Photo">
+            <div>
+                <h3 style="font-size: 17px; margin: 0; color: #1e293b;" th:text="${employee.name}">Yogesh Gokul Chitte</h3>
+                <span style="font-size: 12px; color: #0d9488; font-weight: 600;" th:text="'Staff ID: EMP-' + ${employee.id}">EMP-1</span>
+                <div style="font-size: 12px; color: #64748b; margin-top: 2px;" th:text="${employee.mobile}">9876543210</div>
+            </div>
+        </div>
+
+        <!-- Attendance Details -->
+        <div class="details-grid">
+            <div>
+                <span style="color: #64748b; font-size: 12px;">चेक-इन वेळ (Time)</span>
+                <strong th:text="${scanTime != null && !scanTime.isEmpty() ? scanTime : 'Now'}">10:30 AM</strong>
+            </div>
+            <div>
+                <span style="color: #64748b; font-size: 12px;">हजेरी स्थिती (Status)</span>
+                <strong style="color: #10b981;">PRESENT</strong>
+            </div>
+            <div style="grid-column: 1 / -1;">
+                <span style="color: #64748b; font-size: 12px;">तारीख (Date)</span>
+                <strong th:text="${todayDateFormatted != null ? todayDateFormatted : 'Today'}">Saturday, 31 October 2026</strong>
+            </div>
+        </div>
+
+        <p th:if="${wasAlreadyPresent}" style="font-size: 12px; color: #0284c7; background: #e0f2fe; padding: 8px 12px; border-radius: 8px; margin-bottom: 20px;">
+            <i class="fa-solid fa-info-circle"></i> तुमची हजेरी आज आधीच नोंदवलेली आहे (Attendance was already marked earlier).
+        </p>
+
+        <p th:unless="${wasAlreadyPresent}" style="font-size: 12.5px; color: #047857; margin-bottom: 20px;">
+            <i class="fa-solid fa-sparkles"></i> कामावर स्वागत आहे! तुमची हजेरी यशस्वीरित्या सेव्ह झाली आहे.
+        </p>
+
+        <!-- Actions -->
+        <div style="display: flex; gap: 10px;">
+            <a href="/employee/dashboard" class="btn btn-primary" style="flex: 1; padding: 12px; text-decoration: none;">
+                <i class="fa-solid fa-house"></i> Open Staff Portal
+            </a>
+            <button onclick="window.close()" class="btn btn-outline" style="flex: 1; padding: 12px;">
+                <i class="fa-solid fa-check"></i> Done
+            </button>
+        </div>
+    </div>
+
+    <!-- 3. ERROR CASE -->
+    <div th:if="${!isSelectionMode and !success}">
+        <div class="error-circle">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+        </div>
+
+        <h2 style="font-size: 20px; color: #b91c1c; margin-bottom: 6px;">हजेरी नोंदवता आली नाही</h2>
+        <p style="font-size: 13.5px; color: #475569; margin-bottom: 20px;" th:text="${errorMessage != null ? errorMessage : 'Invalid QR Code or Employee not found.'}">
+            अवैध QR कोड! कृपया अधिकृत Medical Store QR कोड स्कॅन करा.
+        </p>
+
+        <a href="/login" class="btn btn-primary" style="width: 100%; padding: 12px; text-decoration: none;">
+            <i class="fa-solid fa-right-to-bracket"></i> Login to Portal
+        </a>
+    </div>
+
+    <div style="margin-top: 24px; font-size: 11px; color: #94a3b8; border-top: 1px solid #f1f5f9; padding-top: 12px;">
+        New Ekvira Medical and General Stores • Chopda, Dist. Jalgaon
+    </div>
+</div>
+
+</body>
+</html>

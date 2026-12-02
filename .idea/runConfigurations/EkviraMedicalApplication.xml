@@ -1,0 +1,16 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="EkviraMedicalApplication" type="SpringBootApplicationConfigurationType" factoryName="Spring Boot" nameIsGenerated="true">
+    <module name="ekvira-medical" />
+    <option name="SPRING_BOOT_MAIN_CLASS" value="com.ekvira.medical.EkviraMedicalApplication" />
+    <method v="2">
+      <option name="Make" enabled="true" />
+    </method>
+  </configuration>
+  <configuration default="false" name="Run Application (Java Application)" type="Application" factoryName="Application">
+    <option name="MAIN_CLASS_NAME" value="com.ekvira.medical.EkviraMedicalApplication" />
+    <module name="ekvira-medical" />
+    <method v="2">
+      <option name="Make" enabled="true" />
+    </method>
+  </configuration>
+</component>
